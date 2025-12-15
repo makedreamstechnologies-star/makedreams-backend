@@ -1,0 +1,17 @@
+const mongoose = require('mongoose');
+
+const applicationsSchema = new mongoose.Schema({
+  full_name: String,
+  email_address: String,
+  phone_number: String,
+  position: String,
+  resume: {
+    data: Buffer,
+    contentType: String,
+    filename: String,
+  },
+}, {
+  collection: 'Applications'
+});
+
+module.exports = mongoose.model('Applications', applicationsSchema);
