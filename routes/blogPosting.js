@@ -20,10 +20,10 @@ const window = new JSDOM('').window;
 const DOMPurify = createDOMPurify(window);
 
 // Set SendGrid API key
-const sgMail = require('@sendgrid/mail');
-sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-const sgClient = require('@sendgrid/client');
-sgClient.setApiKey(process.env.SENDGRID_API_KEY);
+// const sgMail = require('@sendgrid/mail');
+// sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+// const sgClient = require('@sendgrid/client');
+// sgClient.setApiKey(process.env.SENDGRID_API_KEY);
 
 let gfs;
 mongoose.connection.once('open', () => {

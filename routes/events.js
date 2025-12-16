@@ -524,10 +524,10 @@ router.post('/:eventId/comments/:commentId/replies', async (req, res) => {
 
 // Sending subscriber mail
 // Set SendGrid API key
-const sgMail = require('@sendgrid/mail');
-sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-const sgClient = require('@sendgrid/client');
-sgClient.setApiKey(process.env.SENDGRID_API_KEY);
+// const sgMail = require('@sendgrid/mail');
+// sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+// const sgClient = require('@sendgrid/client');
+// sgClient.setApiKey(process.env.SENDGRID_API_KEY);
 
 router.post('/:eventId/comments/:commentId/sentEmail', async (req, res) => {
   const { eventId, commentId } = req.params;

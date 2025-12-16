@@ -9,10 +9,10 @@ const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
 
 // Set SendGrid API key
-const sgMail = require('@sendgrid/mail');
-sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-const sgClient = require('@sendgrid/client');
-sgClient.setApiKey(process.env.SENDGRID_API_KEY);
+// const sgMail = require('@sendgrid/mail');
+// sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+// const sgClient = require('@sendgrid/client');
+// sgClient.setApiKey(process.env.SENDGRID_API_KEY);
 
 // POST route to handle user form submission
 router.post('/register', async (req, res) => {
