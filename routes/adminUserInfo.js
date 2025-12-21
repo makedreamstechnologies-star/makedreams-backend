@@ -107,7 +107,15 @@ router.post('/login', async (req, res) => {
       // req.session.adminfname = admin.fname;
       // req.session.adminlname = admin.lname;
 
-      res.status(200).json({ message: 'Login Successful' });
+      req.session.save((err) => {
+        if (err) {
+          return res.status(500).json({ error: 'Session save failed' });
+        }
+
+        return res.status(200).json({ message: 'Login Successful' });
+      });
+
+      // res.status(200).json({ message: 'Login Successful' });
     });
   } catch (error) {
     console.error('Upload error:', error);
