@@ -10,8 +10,8 @@ const {RecaptchaEnterpriseServiceClient} = require('@google-cloud/recaptcha-ente
   */
 async function createAssessment({
     // TO-DO: Replace the token and reCAPTCHA action variables before running the sample.
-    projectID = "test-project-1758804773472",
-    recaptchaKey = "6Lc4ltUrAAAAAG5MVJZxdZkGPuleMZvWOZnRT59P",
+    projectID = process.env.PROJECT_ID,
+    recaptchaKey = process.env.RECAPTCHA_KEY,
     token = "action-token",
     recaptchaAction = "action-name",
 }) {

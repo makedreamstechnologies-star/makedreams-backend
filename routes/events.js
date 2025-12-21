@@ -3,6 +3,7 @@ const multer = require('multer');
 const router = express.Router();
 const mongoose = require('mongoose')
 const Events = require('../models/Events');
+const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
 
 // Setup multer for handling file uploads
@@ -171,83 +172,83 @@ router.get('/:title', async (req, res) => {
     }
 });
 
-// GET route to fetch the image from the event
-router.get('/image/:id', async (req, res) => {
-    try {
-        const { id } = req.params;
-        // const event = await Events.findById(id, 'singleImage');
-        // if (!event || !event.singleImage) {
-        //     return res.status(404).send('Image not found');
-        // }
-        // res.set('Content-Type', event.singleImage.contentType);
-        // res.send(event.singleImage.data);
+// // GET route to fetch the image from the event
+// router.get('/image/:id', async (req, res) => {
+//     try {
+//         const { id } = req.params;
+//         // const event = await Events.findById(id, 'singleImage');
+//         // if (!event || !event.singleImage) {
+//         //     return res.status(404).send('Image not found');
+//         // }
+//         // res.set('Content-Type', event.singleImage.contentType);
+//         // res.send(event.singleImage.data);
 
-        const fileId = new mongoose.Types.ObjectId(id);
-        const downloadStream = gfs.openDownloadStream(fileId);
+//         const fileId = new mongoose.Types.ObjectId(id);
+//         const downloadStream = gfs.openDownloadStream(fileId);
 
-        downloadStream.on('error', () => res.status(404).json({ error: 'File not found' }));
-        downloadStream.pipe(res);
-    } catch (error) {
-        res.status(500).json({ error: 'Failed to fetch image' })
-    }
-});
+//         downloadStream.on('error', () => res.status(404).json({ error: 'File not found' }));
+//         downloadStream.pipe(res);
+//     } catch (error) {
+//         res.status(500).json({ error: 'Failed to fetch image' })
+//     }
+// });
 
-// GET route to fetch the image data from the event
-router.get('/image/data/:id', async (req, res) => {
-    try {
-        const { id } = req.params;
+// // GET route to fetch the image data from the event
+// router.get('/image/data/:id', async (req, res) => {
+//     try {
+//         const { id } = req.params;
 
-        const fileId = new mongoose.Types.ObjectId(id);
+//         const fileId = new mongoose.Types.ObjectId(id);
 
-        const imageData = await mongoose.connection.db.collection(`Event's images and videos.files`).findOne({ _id: fileId });
-        res.status(200).json(imageData)
+//         const imageData = await mongoose.connection.db.collection(`Event's images and videos.files`).findOne({ _id: fileId });
+//         res.status(200).json(imageData)
 
-    } catch (error) {
-        res.status(500).json({ error: 'Failed to fetch image data' })
-    }
-});
+//     } catch (error) {
+//         res.status(500).json({ error: 'Failed to fetch image data' })
+//     }
+// });
 
-// GET route to fetch single image from multipleImages
-router.get('/images/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-// router.get('/image/:id/:index', async (req, res) => {
+// // GET route to fetch single image from multipleImages
+// router.get('/images/:id', async (req, res) => {
 //   try {
-//     const { id, index } = req.params;
-    // const event = await Events.findById(id, 'multipleImages');
-    // if (!event || !event.multipleImages || !event.multipleImages[index]) {
-    //   return res.status(404).send('Image not found');
-    // }
+//     const { id } = req.params;
+// // router.get('/image/:id/:index', async (req, res) => {
+// //   try {
+// //     const { id, index } = req.params;
+//     // const event = await Events.findById(id, 'multipleImages');
+//     // if (!event || !event.multipleImages || !event.multipleImages[index]) {
+//     //   return res.status(404).send('Image not found');
+//     // }
 
-    // const image = event.multipleImages[index];
-    // res.set('Content-Type', image.contentType);
-    // res.send(image.data);
+//     // const image = event.multipleImages[index];
+//     // res.set('Content-Type', image.contentType);
+//     // res.send(image.data);
 
-    const fileId = new mongoose.Types.ObjectId(id);
-    const downloadStream = gfs.openDownloadStream(fileId);
+//     const fileId = new mongoose.Types.ObjectId(id);
+//     const downloadStream = gfs.openDownloadStream(fileId);
 
-    downloadStream.on('error', () => res.status(404).json({ error: 'File not found' }));
-    downloadStream.pipe(res);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch image' });
-  }
-});
+//     downloadStream.on('error', () => res.status(404).json({ error: 'File not found' }));
+//     downloadStream.pipe(res);
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to fetch image' });
+//   }
+// });
 
-// GET route to fetch video from the event
-router.get("/video/:id", async (req, res) => {
-  try {
-    const { id } = req.params;
-    const event = await Events.findById(id, 'video');
-    if (!event || !event.video) {
-      return res.status(404).json({ error: "Video not found" });
-    }
+// // GET route to fetch video from the event
+// router.get("/video/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const event = await Events.findById(id, 'video');
+//     if (!event || !event.video) {
+//       return res.status(404).json({ error: "Video not found" });
+//     }
 
-    res.set("Content-Type", event.video.contentType);
-    res.send(event.video.data);
-  } catch (err) {
-    res.status(500).json({ error: "Error fetching video" });
-  }
-});
+//     res.set("Content-Type", event.video.contentType);
+//     res.send(event.video.data);
+//   } catch (err) {
+//     res.status(500).json({ error: "Error fetching video" });
+//   }
+// });
 
 // PUT route to update views
 router.put('/:title/views', async (req, res) => {
@@ -458,7 +459,17 @@ router.delete('/', async (req, res) => {
 router.post('/:id/comments', async (req, res) => {
   try {
     const { id } = req.params;
-    const { commenterName, commentEmail, commentText } = req.body
+    const { commenterName, commentEmail, commentText, spam_detect, captcha_token } = req.body
+    if (spam_detect) {
+      return res.status(400).json({ error: 'Spam detected' });
+    }
+
+    const isHuman = await verifyCaptcha(captcha_token);
+
+    if (!isHuman) {
+      return res.status(400).json({ error: 'Captcha verification failed' });
+    }
+
     const event = await Events.findById(id);
 
     if(!event){
@@ -490,7 +501,17 @@ router.post('/:id/comments', async (req, res) => {
 router.post('/:eventId/comments/:commentId/replies', async (req, res) => {
   try {
     const { eventId, commentId } = req.params;
-    const { replyBy, replierEmail, replyText } = req.body;
+    const { replyBy, replierEmail, replyText, spam_detect, captcha_token } = req.body;
+
+    if (spam_detect) {
+      return res.status(400).json({ error: 'Spam detected' });
+    }
+
+    const isHuman = await verifyCaptcha(captcha_token);
+
+    if (!isHuman) {
+      return res.status(400).json({ error: 'Captcha verification failed' });
+    }
 
     const event = await Events.findById(eventId);
     if (!event) {

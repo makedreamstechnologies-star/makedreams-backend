@@ -1,8 +1,8 @@
 const express = require('express');
 const multer = require('multer');
 const router = express.Router();
-const mongoose = require('mongoose');
-const { GridFSBucket } = require('mongodb');
+// const mongoose = require('mongoose');
+// const { GridFSBucket } = require('mongodb');
 const BlogPosting = require('../models/BlogPosting');
 const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
@@ -25,12 +25,12 @@ const DOMPurify = createDOMPurify(window);
 // const sgClient = require('@sendgrid/client');
 // sgClient.setApiKey(process.env.SENDGRID_API_KEY);
 
-let gfs;
-mongoose.connection.once('open', () => {
-  gfs = new GridFSBucket(mongoose.connection.db, {
-    bucketName: `Blog's images`,
-  });
-});
+// let gfs;
+// mongoose.connection.once('open', () => {
+//   gfs = new GridFSBucket(mongoose.connection.db, {
+//     bucketName: `Blog's images`,
+//   });
+// });
 
 // POST route to handle blog form submission
 router.post('/', upload.single('blog_image'), async (req, res) => {
