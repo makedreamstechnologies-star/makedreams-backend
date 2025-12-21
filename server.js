@@ -93,10 +93,10 @@ app.use('/api/instagram', instagramRoutes);
 app.use('/api/fun-facts', funFactsRoutes);
 
 // Prevent caching index.html (so bundle updates load)
-app.get(/.*/, (req, res) => {
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
-});
+// app.get(/.*/, (req, res) => {
+//   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+//   res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+// });
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => app.listen(PORT, () => console.log(`Server running on ${CLIENT_API_KEY}:${PORT}`)))
