@@ -32,7 +32,7 @@ const allowedOrigins = [
   "https://flourishing-cucurucho-1afbe7.netlify.app",
   // "https://45fdf68e3e87.ngrok-free.app",
   "http://localhost:4173",
-  // "https://makedreams-backend.onrender.com"
+  "https://makedreams-backend.onrender.com"
 ];
 
 app.set('trust proxy', 1);
