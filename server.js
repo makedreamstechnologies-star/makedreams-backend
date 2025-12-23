@@ -5,8 +5,6 @@ const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const MongoStore = require('connect-mongo');
 const compression = require('compression');
-const path = require('path');
-// const { fileURLToPath } = require('url');
 require('dotenv').config();
 const subscribeRoutes = require('./routes/subscribe');
 const contactRoutes = require('./routes/contact');
@@ -24,9 +22,6 @@ const adminUserInfoRoutes = require('./routes/adminUserInfo');
 const instagramRoutes = require('./routes/instagram');
 const funFactsRoutes = require('./routes/funFacts');
 
-// const __filename = fileURLToPath(import.meta.url);
-// const __dirname = path.dirname(__filename);
-
 const app = express();
 const CLIENT_API_KEY = process.env.CLIENT_API_KEY;
 const PORT = process.env.PORT;
@@ -36,7 +31,8 @@ const allowedOrigins = [
   // "http://localhost:5174",
   "https://flourishing-cucurucho-1afbe7.netlify.app",
   // "https://45fdf68e3e87.ngrok-free.app",
-  "http://localhost:4173"
+  "http://localhost:4173",
+  "https://makedreams-backend.onrender.com"
 ];
 
 app.set('trust proxy', 1);
@@ -72,9 +68,9 @@ app.use(session({
   }),
   cookie: {
     httpOnly: true,
-    secure: true,
-    // sameSite: 'lax',
-    sameSite: 'none',
+    secure: false,
+    sameSite: 'lax',
+    // sameSite: 'none',
     maxAge: 1*24*60*60*1000
   }
 }));
@@ -94,12 +90,6 @@ app.use('/api/events-categories', eventsCategoriesRoutes);
 app.use('/api/admin', adminUserInfoRoutes);
 app.use('/api/instagram', instagramRoutes);
 app.use('/api/fun-facts', funFactsRoutes);
-
-// Prevent caching index.html (so bundle updates load)
-// app.get(/.*/, (req, res) => {
-//   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-//   res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
-// });
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => app.listen(PORT, () => console.log(`Server running on ${CLIENT_API_KEY}:${PORT}`)))
