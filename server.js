@@ -67,9 +67,8 @@ app.use(session({
   }),
   cookie: {
     httpOnly: true,
-    secure: false,
-    sameSite: 'lax',
-    // sameSite: 'none',
+    secure: true,
+    sameSite: 'none',
     maxAge: 1*24*60*60*1000
   }
 }));
