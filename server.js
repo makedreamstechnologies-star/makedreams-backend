@@ -27,9 +27,8 @@ const CLIENT_API_KEY = process.env.CLIENT_API_KEY;
 const PORT = process.env.PORT;
 
 const allowedOrigins = [
-  "http://localhost:5173",
-  // "http://localhost:5174",
   "https://flourishing-cucurucho-1afbe7.netlify.app",
+  "https://flourishing-cucurucho-1afbe7.netlify.app:10000",
   // "https://45fdf68e3e87.ngrok-free.app",
   "http://localhost:4173",
   "https://makedreams-backend.onrender.com"
