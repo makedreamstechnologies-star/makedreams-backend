@@ -3,16 +3,10 @@ const router = express.Router();
 const AdminUserInfo = require('../models/AdminUserInfo');
 const ForgetPasswordAttempts = require('../models/ForgetPasswordAttempts');
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
+// const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
-
-// Set SendGrid API key
-// const sgMail = require('@sendgrid/mail');
-// sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-// const sgClient = require('@sendgrid/client');
-// sgClient.setApiKey(process.env.SENDGRID_API_KEY);
 
 // POST route to handle user form submission
 router.post('/register', async (req, res) => {
@@ -76,7 +70,6 @@ router.post('/login', async (req, res) => {
     // })
     // res.status(200).json({ message: 'Login Successfull', token, adminId: admin._id.toString(), adminDetails: admin });
     // Using session authentication
-    // Regenerate session ID for security
     const { email, password, spam_detect, captcha_token } = req.body;
 
     if (spam_detect) {
@@ -84,7 +77,6 @@ router.post('/login', async (req, res) => {
     }
 
     const isHuman = await verifyCaptcha(captcha_token);
-    console.log('isHuman: ', isHuman);
 
     if (!isHuman) {
       return res.status(400).json({ error: 'Captcha verification failed' });
@@ -103,9 +95,6 @@ router.post('/login', async (req, res) => {
       }
 
       req.session.adminId = admin._id;
-      // req.session.adminEmail = admin.email;
-      // req.session.adminfname = admin.fname;
-      // req.session.adminlname = admin.lname;
 
       req.session.save((err) => {
         if (err) {
@@ -114,8 +103,6 @@ router.post('/login', async (req, res) => {
 
         return res.status(200).json({ message: 'Login Successful' });
       });
-
-      // res.status(200).json({ message: 'Login Successful' });
     });
   } catch (error) {
     console.error('Upload error:', error);
@@ -126,19 +113,7 @@ router.post('/login', async (req, res) => {
 // GET route to fetch login user details
 router.get('/adminUser', async (req, res) => {
   try {
-    // Using token authentication
-    // const token = req.signedCookies.token;
-    // if (!token) {
-    //   return res.status(400).json({ message: 'Token missing' })
-    // }
-    // const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
-    // const user = await AdminUserInfo.findOne({ _id: decoded.adminId}).select('-password');
-    // if (!user) {
-    //   return res.status(404).json({ message: 'User Not Found' })
-    // }
-    // res.status(200).json({ user, token });
     // Using session authentication
-    console.log('Session: ', req.session);
     if (!req.session.adminId) {
       return res.status(401).json({ message: 'Not Authenticated' })
     }
@@ -148,10 +123,7 @@ router.get('/adminUser', async (req, res) => {
       return res.status(404).json({ message: 'User not found', verified: false });
     }
 
-    console.log('Verified user: ', verifyUser);
-
     res.status(200).json({ adminId: verifyUser._id, email: verifyUser.email, fname: verifyUser.fname, lname: verifyUser.lname, verified: true });
-    // res.status(200).json({ adminId: req.session.adminId, email: req.session.adminEmail, fname: req.session.adminfname, lname: req.session.adminlname });
   } catch (error) {
     return res.status(500).json({ error: 'Server error', error });
   }
@@ -255,19 +227,7 @@ router.post('/forgot-password', async (req, res) => {
 
     await apiInstance.sendTransacEmail(sendSmtpEmail);
 
-    // Email data
-    // const msg = {
-    //   to: user.email,
-    //   from: process.env.SENDER_EMAIL,
-    //   subject: 'Reset Password Link',
-    //   html: `<p>Click <a href='${resetLink}'>here</a> to reset your password</p>`,
-    // };
-
-    // // Send the email
-    // await sgMail.send(msg);
-
-    // res.status(200).send({ message: 'Email Send', sendEmail: user.email, token });
-    res.status(200).send({ message: 'Email Send', sendEmail: user.email, resetToken });
+    res.status(200).send({ message: 'Email Send' });
   } catch (error) {
     console.error("error: ", error);
     return res.status(500).json({ error: 'Server error', error });
