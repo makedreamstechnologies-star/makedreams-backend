@@ -45,7 +45,6 @@ async function uploadToCloudinary(fileBuffer, folder, resource_type = "image") {
         // else resolve({...result, optimized_url: result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/')});
       }
     );
-    console.log("stream: ", stream);
     streamifier.createReadStream(fileBuffer).pipe(stream);
   });
 }
