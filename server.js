@@ -73,7 +73,6 @@ app.use(session({
   }
 }));
 
-app.use('/images', express.static('public/images'));
 app.use('/api/subscribe', subscribeRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/job', jobRoutes);
