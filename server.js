@@ -67,11 +67,13 @@ app.use(session({
   cookie: {
     httpOnly: true,
     secure: true,
+    // sameSite: 'lax',
     sameSite: 'none',
     maxAge: 1*24*60*60*1000
   }
 }));
 
+app.use('/images', express.static('public/images'));
 app.use('/api/subscribe', subscribeRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/job', jobRoutes);
