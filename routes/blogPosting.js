@@ -11,6 +11,22 @@ const brevo = require('@getbrevo/brevo');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
+// const path = require('path');
+
+// const storage = multer.diskStorage({
+//   destination: (req, file, cb) => {
+//     cb(null, path.join(__dirname, '../../../public/images/blog_image'));
+//   },
+//   filename: (req, file, cb) => {
+//     const uniqueName = Date.now() + '-' + Math.round(Math.random() * 1e9);
+//     cb(
+//       null,
+//       uniqueName + path.extname(file.originalname)
+//     );
+//   }
+// });
+// const upload = multer({ storage: storage });
+
 const cloudinary = require("../config/cloudinary");
 
 //Setup for Santizing the code
@@ -66,10 +82,16 @@ router.post('/', upload.single('blog_image'), async (req, res) => {
 
     const blog_image = req.file ? {
           public_id: blogImageUrl.public_id,
-          url: blogImageUrl[cloudinary.urlType],
+          url: blogImageUrl.url,
           contentType: req.file.mimetype,
           filename: req.file.originalname
     } : null;
+
+    // const blog_image = req.file ? {
+    //       url: `/images/blog_image/${req.file.filename}`,
+    //       contentType: req.file.mimetype,
+    //       filename: req.file.originalname
+    // } : null;
 
     const newData = {
       title,
@@ -214,7 +236,7 @@ router.put('/:id', upload.single('blog_image'), async (req, res) => {
       const blogImageUrl = await cloudinary.uploadToCloudinary(req.file.buffer, 'blog/images')
       updateData.blog_image = {
         public_id: blogImageUrl.public_id,
-        url: blogImageUrl[cloudinary.urlType],
+        url: blogImageUrl.url,
         contentType: req.file.mimetype,
         filename: req.file.originalname
       };

@@ -1,7 +1,6 @@
 const express = require('express');
 const multer = require('multer');
 const router = express.Router();
-const mongoose = require('mongoose')
 const Events = require('../models/Events');
 const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
@@ -83,21 +82,21 @@ router.post('/', multiUpload, async (req, res) => {
 
       const singleImage = singleFile ? {
             public_id: singleImageUrl.public_id,
-            url: singleImageUrl[cloudinary.urlType],
+            url: singleImageUrl.url,
             contentType: req.files['singleImage'][0].mimetype,
             filename: req.files['singleImage'][0].originalname
       } : null;
 
       const multipleImages = multipleFiles.map((file, index) => ({
           public_id: multipleImageUrls[index].public_id,
-          url: multipleImageUrls[index][cloudinary.urlType],
+          url: multipleImageUrls[index].url,
           contentType: file.mimetype,
           filename: file.originalname
       })) || [];
 
       const video = videoFile ? {
             public_id: videoUrl.public_id,
-            url: videoUrl[cloudinary.urlType],
+            url: videoUrl.url,
             contentType: req.files['video'][0].mimetype,
             filename: req.files['video'][0].originalname
       } : null;
@@ -323,7 +322,7 @@ router.put('/:id', multiUpload, async (req, res) => {
       : null;
       updateData.singleImage = {
         public_id: singleImageUrl.public_id,
-        url: singleImageUrl[cloudinary.urlType],
+        url: singleImageUrl.url,
         // data: req.files['singleImage'][0].buffer,
         contentType: req.files['singleImage'][0].mimetype,
         filename: req.files['singleImage'][0].originalname
@@ -346,7 +345,7 @@ router.put('/:id', multiUpload, async (req, res) => {
       );
       updateData.multipleImages = multipleFiles.map((file, index) => ({
         public_id: multipleImageUrls[index].public_id,
-        url: multipleImageUrls[index][cloudinary.urlType],
+        url: multipleImageUrls[index].url,
         contentType: file.mimetype,
         filename: file.originalname
       }));
@@ -367,7 +366,7 @@ router.put('/:id', multiUpload, async (req, res) => {
       : null;
       updateData.video = {
         public_id: videoUrl.public_id,
-        url: videoUrl[cloudinary.urlType],
+        url: videoUrl.url,
         // data: req.files['singleImage'][0].buffer,
         contentType: req.files['video'][0].mimetype,
         filename: req.files['video'][0].originalname

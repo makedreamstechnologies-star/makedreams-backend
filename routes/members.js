@@ -28,7 +28,7 @@ router.post('/', upload.single('profileImage'), async (req, res) => {
 
         const profileImage = req.file ? {
               public_id: profileImgUrl.public_id,
-              url: profileImgUrl[cloudinary.urlType],
+              url: profileImgUrl.url,
               contentType: req.file.mimetype,
               filename: req.file.originalname
         } : null;
@@ -119,7 +119,7 @@ router.put('/:id', upload.single('profileImage'), async (req, res) => {
       const profileImgUrl = await cloudinary.uploadToCloudinary(req.file.buffer, 'team/profile_images')
       updateData.profileImage = {
         public_id: profileImgUrl.public_id,
-        url: profileImgUrl[cloudinary.urlType],
+        url: profileImgUrl.url,
         contentType: req.file.mimetype,
         filename: req.file.originalname
       };

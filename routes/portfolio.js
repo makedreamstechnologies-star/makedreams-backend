@@ -112,21 +112,21 @@ router.post('/', multiUpload, async (req, res) => {
 
         const logo = logoFile ? {
               public_id: logoUrl.public_id,
-              url: logoUrl[cloudinary.urlType],
+              url: logoUrl.url,
               contentType: req.files['logo'][0].mimetype,
               filename: req.files['logo'][0].originalname
         } : null;
 
         const singleImage = singleFile ? {
               public_id: singleImageUrl.public_id,
-              url: singleImageUrl[cloudinary.urlType],
+              url: singleImageUrl.url,
               contentType: req.files['singleImage'][0].mimetype,
               filename: req.files['singleImage'][0].originalname
         } : null;
 
         const multipleImages = multipleFiles.map((file, index) => ({
             public_id: multipleImageUrls[index].public_id,
-            url: multipleImageUrls[index][cloudinary.urlType],
+            url: multipleImageUrls[index].url,
             contentType: file.mimetype,
             filename: file.originalname
         })) || [];
@@ -310,7 +310,7 @@ router.put('/:id', multiUpload, async (req, res) => {
       : null;
       updateData.logo = {
         public_id: logoUrl.public_id,
-        url: logoUrl[cloudinary.urlType],
+        url: logoUrl.url,
         // data: req.files['logo'][0].buffer,
         contentType: req.files['logo'][0].mimetype,
         filename: req.files['logo'][0].originalname
@@ -327,7 +327,7 @@ router.put('/:id', multiUpload, async (req, res) => {
       : null;
       updateData.singleImage = {
         public_id: singleImageUrl.public_id,
-        url: singleImageUrl[cloudinary.urlType],
+        url: singleImageUrl.url,
         // data: req.files['singleImage'][0].buffer,
         contentType: req.files['singleImage'][0].mimetype,
         filename: req.files['singleImage'][0].originalname
@@ -350,7 +350,7 @@ router.put('/:id', multiUpload, async (req, res) => {
       );
       updateData.multipleImages = multipleFiles.map((file, index) => ({
         public_id: multipleImageUrls[index].public_id,
-        url: multipleImageUrls[index][cloudinary.urlType],
+        url: multipleImageUrls[index].url,
         contentType: file.mimetype,
         filename: file.originalname
       }));
