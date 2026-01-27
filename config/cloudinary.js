@@ -33,7 +33,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-const urlType = process.env.CLOUDINARY_LINK_TYPE;
+// const urlType = process.env.CLOUDINARY_LINK_TYPE;
 
 async function uploadToCloudinary(fileBuffer, folder, resource_type = "image") {
   return new Promise((resolve, reject) => {
@@ -41,9 +41,11 @@ async function uploadToCloudinary(fileBuffer, folder, resource_type = "image") {
       { folder, resource_type },
       (error, result) => {
         if (error) reject(error);
-        else resolve({...result, optimized_url: result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/')});
+        else resolve({public_id: result.public_id, url: result.secure_url});
+        // else resolve({...result, optimized_url: result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/')});
       }
     );
+    console.log("stream: ", stream);
     streamifier.createReadStream(fileBuffer).pipe(stream);
   });
 }
@@ -57,4 +59,5 @@ async function deleteFromCloudinary(publicId, resource_type = "image") {
   });
 }
 
-module.exports = { cloudinary, uploadToCloudinary, deleteFromCloudinary, urlType };
+// module.exports = { cloudinary, uploadToCloudinary, deleteFromCloudinary, urlType };
+module.exports = { cloudinary, uploadToCloudinary, deleteFromCloudinary };
