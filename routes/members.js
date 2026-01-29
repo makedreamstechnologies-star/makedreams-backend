@@ -12,7 +12,7 @@ const cloudinary = require("../config/cloudinary");
 // POST route to handle member form submission
 router.post('/', upload.single('profileImage'), async (req, res) => {
     try {
-        const { name, designation, url } = req.body;
+        const { name, designation } = req.body;
 
         // if (req.file) {
         //   newData.profileImage = {
@@ -36,7 +36,6 @@ router.post('/', upload.single('profileImage'), async (req, res) => {
         const newData = {
           name,
           designation,
-          url,
           profileImage
         }
 
@@ -90,7 +89,7 @@ router.get('/image/:id', async (req, res) => {
 router.put('/:id', upload.single('profileImage'), async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, designation, url } = req.body;
+    const { name, designation } = req.body;
 
     const existingMem = await Members.findById(id).select('profileImage').lean();
     if (!existingMem) {
@@ -100,7 +99,6 @@ router.put('/:id', upload.single('profileImage'), async (req, res) => {
     const updateData = {
       name,
       designation,
-      url,
     };
 
     // Only add profileImage if a file is uploaded
