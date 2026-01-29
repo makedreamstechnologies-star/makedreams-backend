@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const membSchema = new mongoose.Schema({
     name: String,
     designation: String,
-    url: String,
     profileImage: {
         public_id: String,
         url: String,
