@@ -11,6 +11,10 @@ const brevo = require('@getbrevo/brevo');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
+// const createUploader = require('../utils/multerUpload');
+
+// const uploadBlogImage = createUploader('blog');
+
 // const path = require('path');
 
 // const storage = multer.diskStorage({
@@ -30,10 +34,10 @@ const upload = multer({ storage: storage });
 const cloudinary = require("../config/cloudinary");
 
 //Setup for Santizing the code
-const { JSDOM } = require('jsdom');
-const createDOMPurify = require('dompurify');
-const window = new JSDOM('').window;
-const DOMPurify = createDOMPurify(window);
+// const { JSDOM } = require('jsdom');
+// const createDOMPurify = require('dompurify');
+// const window = new JSDOM('').window;
+// const DOMPurify = createDOMPurify(window);
 
 // Set SendGrid API key
 // const sgMail = require('@sendgrid/mail');
@@ -50,6 +54,7 @@ const DOMPurify = createDOMPurify(window);
 
 // POST route to handle blog form submission
 router.post('/', upload.single('blog_image'), async (req, res) => {
+// router.post('/', uploadBlogImage.single('blog_image'), async (req, res) => {
   try {
     const { title, full_name, summary, description, status } = req.body;
 
@@ -89,6 +94,12 @@ router.post('/', upload.single('blog_image'), async (req, res) => {
 
     // const blog_image = req.file ? {
     //       url: `/images/blog_image/${req.file.filename}`,
+    //       contentType: req.file.mimetype,
+    //       filename: req.file.originalname
+    // } : null;
+
+    // const blog_image = req.file ? {
+    //       url: req.file.filename,
     //       contentType: req.file.mimetype,
     //       filename: req.file.originalname
     // } : null;
@@ -197,7 +208,7 @@ router.put('/:id', upload.single('blog_image'), async (req, res) => {
     }
 
     // Sanitize description before saving
-    const cleanDescription = DOMPurify.sanitize(description);
+    // const cleanDescription = DOMPurify.sanitize(description);
 
     const date = new Date();
     const day = String(date.getDate()).padStart(2, '0');
@@ -212,7 +223,7 @@ router.put('/:id', upload.single('blog_image'), async (req, res) => {
       createdDate: day,
       createdMonth: month_name,
       summary,
-      description: cleanDescription,
+      description,
       status,
     };
 
