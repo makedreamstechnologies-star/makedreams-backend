@@ -31,8 +31,6 @@ router.post('/', multiUpload, async (req, res) => {
       const { category, title, description } = req.body;
       const parsedCategory = JSON.parse(category);
 
-      console.log(parsedCategory);
-
       const date = new Date();
       const day = String(date.getDate()).padStart(2, '0');
       const month = String(date.getMonth() + 1).padStart(2, '0');
