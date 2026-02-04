@@ -114,7 +114,7 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Applicant not found' });
     }
 
-    if (applicant.resume?.data) {
+    if (applicant.resume?.path) {
       const absolutePath = path.join(
         process.cwd(),
         applicant.resume.path
