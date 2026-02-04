@@ -10,7 +10,7 @@ const upload = multer({ storage: storage });
 // POST route to handle application form submission
 router.post('/', upload.single('resume'), async (req, res) => {
   try {
-    const { full_name, email_address, phone_number, position } = req.body;
+    const { full_name, email_address, phone_number, it_related, position } = req.body;
 
     // Check for existing application with same email and position
     const existingApplication = await Applications.findOne({ email_address, position }).lean();
@@ -28,6 +28,7 @@ router.post('/', upload.single('resume'), async (req, res) => {
       full_name,
       email_address,
       phone_number,
+      it_related,
       position,
       resume
     });
