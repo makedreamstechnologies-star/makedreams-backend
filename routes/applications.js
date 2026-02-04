@@ -1,14 +1,20 @@
 const express = require('express');
 const multer = require('multer');
 const router = express.Router();
+const path = require('path');
 const Applications = require('../models/Applications');
 
 // Setup multer for handling file uploads
-const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
+// const storage = multer.memoryStorage();
+// const upload = multer({ storage: storage });
+
+const createUploader = require('../utils/multerUploadResume');
+
+const uploadResume = createUploader();
 
 // POST route to handle application form submission
-router.post('/', upload.single('resume'), async (req, res) => {
+// router.post('/', upload.single('resume'), async (req, res) => {
+router.post('/', uploadResume.single('resume'), async (req, res) => {
   try {
     const { full_name, email_address, phone_number, it_related, position } = req.body;
 
@@ -18,8 +24,14 @@ router.post('/', upload.single('resume'), async (req, res) => {
       return res.status(400).json({ error: 'You have already applied for this position.' });
     }
 
+    // const resume = {
+    //   data: req.file.buffer,
+    //   contentType: req.file.mimetype,
+    //   filename: req.file.originalname
+    // };
+
     const resume = {
-      data: req.file.buffer,
+      data: `/public/resumes/${req.file.filename}`,
       contentType: req.file.mimetype,
       filename: req.file.originalname
     };
@@ -59,12 +71,33 @@ router.get('/:id/resume', async (req, res) => {
       return res.status(404).json({ error: 'Resume not found' });
     }
 
-    res.set({
-      'Content-Type': application.resume.contentType,
-      'Content-Disposition': `attachment; filename="${application.resume.filename}"`,
-    });
+    // Use this method if resume stored in database
+    // res.set({
+    //   'Content-Type': application.resume.contentType,
+    //   'Content-Disposition': `attachment; filename="${application.resume.filename}"`,
+    // });
 
-    res.send(application.resume.data);
+    // res.send(application.resume.data);
+
+    // Use this method if resume stored in public folder
+    const absolutePath = path.join(
+      process.cwd(),
+      application.resume.data
+    );
+
+    res.download(
+      absolutePath,
+      application.resume.filename
+    );
+
+    // const absoluteLink = `${process.env.CLIENT_API_KEY}:${process.env.PORT}` + application.resume.data;
+
+    // console.log(absoluteLink);
+
+    // res.download(
+    //   absoluteLink,
+    //   application.resume.filename
+    // );
   } catch (err) {
     console.error('Download error:', err);
     res.status(500).json({ error: 'Failed to download resume' });
