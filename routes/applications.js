@@ -1,6 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const router = express.Router();
+const fs = require('fs/promises');
 const path = require('path');
 const Applications = require('../models/Applications');
 
@@ -31,7 +32,7 @@ router.post('/', uploadResume.single('resume'), async (req, res) => {
     // };
 
     const resume = {
-      data: `/public/resumes/${req.file.filename}`,
+      path: `/public/resumes/${req.file.filename}`,
       contentType: req.file.mimetype,
       filename: req.file.originalname
     };
@@ -67,7 +68,7 @@ router.get('/', async (req, res) => {
 router.get('/:id/resume', async (req, res) => {
   try {
     const application = await Applications.findById(req.params.id);
-    if (!application || !application.resume || !application.resume.data) {
+    if (!application || !application.resume || !application.resume.path) {
       return res.status(404).json({ error: 'Resume not found' });
     }
 
@@ -77,12 +78,12 @@ router.get('/:id/resume', async (req, res) => {
     //   'Content-Disposition': `attachment; filename="${application.resume.filename}"`,
     // });
 
-    // res.send(application.resume.data);
+    // res.send(application.resume.path);
 
-    // Use this method if resume stored in public folder
+    // Use this method if resume is stored in public folder
     const absolutePath = path.join(
       process.cwd(),
-      application.resume.data
+      application.resume.path
     );
 
     res.download(
@@ -90,9 +91,7 @@ router.get('/:id/resume', async (req, res) => {
       application.resume.filename
     );
 
-    // const absoluteLink = `${process.env.CLIENT_API_KEY}:${process.env.PORT}` + application.resume.data;
-
-    // console.log(absoluteLink);
+    // const absoluteLink = `${process.env.CLIENT_API_KEY}:${process.env.PORT}` + application.resume.path;
 
     // res.download(
     //   absoluteLink,
@@ -108,11 +107,36 @@ router.get('/:id/resume', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const deletedApplicant = await Applications.findByIdAndDelete(id);
-    if (!deletedApplicant) {
+
+    // Use this method if resumes are stored in public folder
+    const applicant = await Applications.findById(id);
+    if (!applicant) {
       return res.status(404).json({ error: 'Applicant not found' });
     }
+
+    if (applicant.resume?.data) {
+      const absolutePath = path.join(
+        process.cwd(),
+        applicant.resume.path
+      );
+      try {
+        await fs.unlink(absolutePath);
+      } catch (error) {
+        if (error.code !== "ENOENT") {
+          throw error;
+        }
+      }
+    }
+
+    await Applications.findByIdAndDelete(id);
     res.status(200).json({ message: `Applicant's Details deleted successfully` });
+
+    // Use this method if resumes are stored in database
+    // const deletedApplicant = await Applications.findByIdAndDelete(id);
+    // if (!deletedApplicant) {
+    //   return res.status(404).json({ error: 'Applicant not found' });
+    // }
+    // res.status(200).json({ message: `Applicant's Details deleted successfully` });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete Applicant Details' });
   }
@@ -121,8 +145,31 @@ router.delete('/:id', async (req, res) => {
 // DELETE route to remove all applicants
 router.delete('/', async (req, res) => {
   try {
+    // Use this method if resumes are stored in public folder
+    const applicants = await Applications.find();
+
+    await Promise.all(
+      applicants.map(async(applicant) =>{
+        const absolutePath = path.join(
+          process.cwd(),
+          applicant.resume.path
+        )
+        try {
+          await fs.unlink(absolutePath);
+        } catch (error) {
+          if (error.code !== 'ENOENT') {
+            throw error;
+          }
+        }
+      })
+    );
+
     await Applications.deleteMany();
     res.status(200).json({ message: 'All Applicants Details deleted successfully' });
+
+    // Use this method if resumes are stored in database
+    // await Applications.deleteMany();
+    // res.status(200).json({ message: 'All Applicants Details deleted successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete All Applicants Details' });
   }
