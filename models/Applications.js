@@ -7,8 +7,10 @@ const applicationsSchema = new mongoose.Schema({
   it_related: Boolean,
   position: String,
   resume: {
+    // Use data if storing resume in database
     // data: Buffer,
-    data: String,
+    // Use path if storing resume in public folder
+    path: String,
     contentType: String,
     filename: String,
   },
