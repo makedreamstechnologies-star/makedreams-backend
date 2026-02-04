@@ -7,7 +7,8 @@ const applicationsSchema = new mongoose.Schema({
   it_related: Boolean,
   position: String,
   resume: {
-    data: Buffer,
+    // data: Buffer,
+    data: String,
     contentType: String,
     filename: String,
   },
