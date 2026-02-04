@@ -115,7 +115,7 @@ router.get('/adminUser', async (req, res) => {
   try {
     // Using session authentication
     if (!req.session.adminId) {
-      return res.status(401).json({ message: 'Not Authenticated. Try to allow Cookies by going to Settings -> Privacy and security -> Third-party cookies. Then add our site in "Sites allowed to use third-party cookies"Not Authenticated' })
+      return res.status(401).json({ message: 'Not Authenticated.' })
     }
 
     const verifyUser = await AdminUserInfo.findById(req.session.adminId).lean();
