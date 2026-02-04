@@ -4,6 +4,7 @@ const applicationsSchema = new mongoose.Schema({
   full_name: String,
   email_address: String,
   phone_number: String,
+  it_related: Boolean,
   position: String,
   resume: {
     data: Buffer,
