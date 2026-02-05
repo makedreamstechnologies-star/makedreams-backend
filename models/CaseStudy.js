@@ -10,7 +10,7 @@ const csSchema = new mongoose.Schema({
     csImage: {
         public_id: String,
         url: String,
-        // data: Buffer,
+        path: String,
         contentType: String,
         filename: String,
     },

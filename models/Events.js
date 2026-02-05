@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const mongodb = require('mongodb');
 
 const commentSchema = new mongoose.Schema({
   commenterName: String,
@@ -18,18 +17,16 @@ const commentSchema = new mongoose.Schema({
 
 const eveSchema = new mongoose.Schema({
     category: {
-        // _id: String,
         key: String,
         label: String
     },
-    // category: { type: mongoose.Schema.Types.ObjectId, ref: "EventsCategories" },
     title: String,
     createdOn: String,
     description: String,
     singleImage: {
         public_id: String,
         url: String,
-        // data: Buffer,
+        path: String,
         contentType: String,
         filename: String,
     },
@@ -37,7 +34,7 @@ const eveSchema = new mongoose.Schema({
         {
             public_id: String,
             url: String,
-            // data: Buffer,
+            path: String,
             contentType: String,
             filename: String,
         }
@@ -45,13 +42,10 @@ const eveSchema = new mongoose.Schema({
     video: {
         public_id: String,
         url: String,
-        // data: Buffer,
+        path: String,
         contentType: String,
         filename: String,
     },
-    // singleImage: { type: mongoose.Schema.Types.ObjectId, ref: `Event's images and videos.files` },
-    // multipleImages: [{ type: mongoose.Schema.Types.ObjectId, ref: `Event's images and videos.files` }],
-    // video: { type: mongoose.Schema.Types.ObjectId, ref: `Event's images and videos.files` },
     comments: [commentSchema],
     views: {type: Number, default: 0}
 }, {

@@ -26,7 +26,7 @@ const blogSchema = new mongoose.Schema({
   blog_image: {
       public_id: String,
       url: String,
-      // data: Buffer,
+      path: String,
       contentType: String,
       filename: String,
   },

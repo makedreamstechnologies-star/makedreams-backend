@@ -6,7 +6,7 @@ const membSchema = new mongoose.Schema({
     profileImage: {
         public_id: String,
         url: String,
-        // data: Buffer,
+        path: String,
         contentType: String,
         filename: String,
     },
