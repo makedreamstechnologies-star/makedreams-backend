@@ -6,6 +6,7 @@ function createUploader(folder) {
     const uploadDir = path.join(
         process.cwd(),
         'public',
+        'uploads',
         'images',
         folder
     );

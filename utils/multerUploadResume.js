@@ -6,7 +6,8 @@ function createUploader() {
     const uploadDir = path.join(
         process.cwd(),
         'public',
-        'resumes'
+        'uploads',
+        'applicants-resumes'
     );
 
     // Ensure directory exists
