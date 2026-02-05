@@ -5,6 +5,7 @@ const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const MongoStore = require('connect-mongo');
 const compression = require('compression');
+const path = require('path');
 require('dotenv').config();
 const subscribeRoutes = require('./routes/subscribe');
 const contactRoutes = require('./routes/contact');
@@ -73,6 +74,7 @@ app.use(session({
   }
 }));
 
+app.use('/images', express.static(path.join(process.cwd(), 'public/images')));
 app.use('/api/subscribe', subscribeRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/job', jobRoutes);
