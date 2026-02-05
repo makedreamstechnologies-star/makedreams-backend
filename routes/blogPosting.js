@@ -57,47 +57,47 @@ const cloudinary = require("../config/cloudinary");
 
 // POST route to handle blog form submission
 // Use this method if you want to store image in cloudinary
-// router.post('/', upload.single('blog_image'), async (req, res) => {
-//   try {
-//     const { title, full_name, summary, description, status } = req.body;
+router.post('/', upload.single('blog_image'), async (req, res) => {
+  try {
+    const { title, full_name, summary, description, status } = req.body;
 
-//     const date = new Date();
-//     const day = String(date.getDate()).padStart(2, '0');
-//     const month = String(date.getMonth() + 1).padStart(2, '0');
-//     const year = date.getFullYear();
-//     const month_name = date.toLocaleString('default', { month: 'long' });
+    const date = new Date();
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    const month_name = date.toLocaleString('default', { month: 'long' });
 
-//     const blogImageUrl = req.file
-//       ? await cloudinary.uploadToCloudinary(req.file.buffer, "blog/images")
-//       : null;
+    const blogImageUrl = req.file
+      ? await cloudinary.uploadToCloudinary(req.file.buffer, "blog/images")
+      : null;
 
-//     const blog_image = req.file ? {
-//           public_id: blogImageUrl.public_id,
-//           url: blogImageUrl.url,
-//           contentType: req.file.mimetype,
-//           filename: req.file.originalname
-//     } : null;
+    const blog_image = req.file ? {
+          public_id: blogImageUrl.public_id,
+          url: blogImageUrl.url,
+          contentType: req.file.mimetype,
+          filename: req.file.originalname
+    } : null;
 
-//     const newData = {
-//       title,
-//       full_name,
-//       createdOn: `${day}.${month}.${year}`,
-//       createdDate: day,
-//       createdMonth: month_name,
-//       summary,
-//       description,
-//       blog_image,
-//       status,
-//     }
+    const newData = {
+      title,
+      full_name,
+      createdOn: `${day}.${month}.${year}`,
+      createdDate: day,
+      createdMonth: month_name,
+      summary,
+      description,
+      blog_image,
+      status,
+    }
 
-//     const blog = new BlogPosting(newData);
-//     await blog.save();
-//     res.status(201).json({ message: 'Blog Added Successfully!' });
-//   } catch (error) {
-//     console.error('Upload error:', error);
-//     res.status(500).json({ error: 'Failed to publish blog' });
-//   }
-// });
+    const blog = new BlogPosting(newData);
+    await blog.save();
+    res.status(201).json({ message: 'Blog Added Successfully!' });
+  } catch (error) {
+    console.error('Upload error:', error);
+    res.status(500).json({ error: 'Failed to publish blog' });
+  }
+});
 
 // GET route to fetch blog details
 router.get('/', async (req, res) => {
