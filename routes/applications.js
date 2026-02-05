@@ -1,38 +1,31 @@
 const express = require('express');
-// const multer = require('multer');
 const router = express.Router();
-const fs = require('fs/promises');
-const path = require('path');
 const Applications = require('../models/Applications');
 
-// Setup multer for handling file uploads
+// Setup multerUpload for handling file uploads in the public folder
+const fs = require('fs/promises');
+const path = require('path');
+const createUploader = require('../utils/multerUploadResume');
+const uploadResume = createUploader();
+
+// Setup multer for handling file uploads in mongodb atlas database
+// const multer = require('multer');
 // const storage = multer.memoryStorage();
 // const upload = multer({ storage: storage });
 
-const createUploader = require('../utils/multerUploadResume');
-
-const uploadResume = createUploader();
-
 // POST route to handle application form submission
-// router.post('/', upload.single('resume'), async (req, res) => {
+// Use this method if you want to store resume in public folder
 router.post('/', uploadResume.single('resume'), async (req, res) => {
   try {
     const { full_name, email_address, phone_number, it_related, position } = req.body;
 
-    // Check for existing application with same email and position
     const existingApplication = await Applications.findOne({ email_address, position }).lean();
     if (existingApplication) {
       return res.status(400).json({ error: 'You have already applied for this position.' });
     }
 
-    // const resume = {
-    //   data: req.file.buffer,
-    //   contentType: req.file.mimetype,
-    //   filename: req.file.originalname
-    // };
-
     const resume = {
-      path: `/public/resumes/${req.file.filename}`,
+      path: `/public/uploads/applicants-resumes/${req.file.filename}`,
       contentType: req.file.mimetype,
       filename: req.file.originalname
     };
@@ -54,6 +47,40 @@ router.post('/', uploadResume.single('resume'), async (req, res) => {
   }
 });
 
+// POST route to handle application form submission
+// Use this method if you want to store resume in mongodb atlas database
+// router.post('/', upload.single('resume'), async (req, res) => {
+//   try {
+//     const { full_name, email_address, phone_number, it_related, position } = req.body;
+
+//     const existingApplication = await Applications.findOne({ email_address, position }).lean();
+//     if (existingApplication) {
+//       return res.status(400).json({ error: 'You have already applied for this position.' });
+//     }
+
+//     const resume = {
+//       data: req.file.buffer,
+//       contentType: req.file.mimetype,
+//       filename: req.file.originalname
+//     };
+
+//     const application = new Applications({
+//       full_name,
+//       email_address,
+//       phone_number,
+//       it_related,
+//       position,
+//       resume
+//     });
+
+//     await application.save();
+//     res.status(201).json({ message: 'Application Submitted Successfully!' });
+//   } catch (error) {
+//     console.error('Upload error:', error);
+//     res.status(500).json({ error: 'Failed to submit form' });
+//   }
+// });
+
 // GET route to fetch applications
 router.get('/', async (req, res) => {
   try {
@@ -64,7 +91,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET route to download resume by ID
+// GET route to download/preview resume by ID
+// Use this method if resumes are stored in public folder
 router.get('/:id/resume', async (req, res) => {
   try {
     const application = await Applications.findById(req.params.id);
@@ -72,15 +100,6 @@ router.get('/:id/resume', async (req, res) => {
       return res.status(404).json({ error: 'Resume not found' });
     }
 
-    // Use this method if resume stored in database
-    // res.set({
-    //   'Content-Type': application.resume.contentType,
-    //   'Content-Disposition': `attachment; filename="${application.resume.filename}"`,
-    // });
-
-    // res.send(application.resume.path);
-
-    // Use this method if resume is stored in public folder
     const absolutePath = path.join(
       process.cwd(),
       application.resume.path
@@ -91,24 +110,39 @@ router.get('/:id/resume', async (req, res) => {
       application.resume.filename
     );
 
-    // const absoluteLink = `${process.env.CLIENT_API_KEY}:${process.env.PORT}` + application.resume.path;
-
-    // res.download(
-    //   absoluteLink,
-    //   application.resume.filename
-    // );
   } catch (err) {
     console.error('Download error:', err);
     res.status(500).json({ error: 'Failed to download resume' });
   }
 });
 
+// GET route to download/preview resume by ID
+// Use this method if resumes are stored in mongodb atlas database
+// router.get('/:id/resume', async (req, res) => {
+//   try {
+//     const application = await Applications.findById(req.params.id);
+//     if (!application || !application.resume || !application.resume.data) {
+//       return res.status(404).json({ error: 'Resume not found' });
+//     }
+
+//     res.set({
+//       'Content-Type': application.resume.contentType,
+//       'Content-Disposition': `attachment; filename="${application.resume.filename}"`,
+//     });
+
+//     res.send(application.resume.data);
+
+//   } catch (err) {
+//     console.error('Download error:', err);
+//     res.status(500).json({ error: 'Failed to download resume' });
+//   }
+// });
+
 // DELETE route to remove a applicant by ID
+// Use this method if resumes are stored in mongodb atlas database
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-
-    // Use this method if resumes are stored in public folder
     const applicant = await Applications.findById(id);
     if (!applicant) {
       return res.status(404).json({ error: 'Applicant not found' });
@@ -130,22 +164,30 @@ router.delete('/:id', async (req, res) => {
 
     await Applications.findByIdAndDelete(id);
     res.status(200).json({ message: `Applicant's Details deleted successfully` });
-
-    // Use this method if resumes are stored in database
-    // const deletedApplicant = await Applications.findByIdAndDelete(id);
-    // if (!deletedApplicant) {
-    //   return res.status(404).json({ error: 'Applicant not found' });
-    // }
-    // res.status(200).json({ message: `Applicant's Details deleted successfully` });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete Applicant Details' });
   }
 });
 
+// DELETE route to remove a applicant by ID
+// Use this method if resumes are stored in mongodb atlas database
+// router.delete('/:id', async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const deletedApplicant = await Applications.findByIdAndDelete(id);
+//     if (!deletedApplicant) {
+//       return res.status(404).json({ error: 'Applicant not found' });
+//     }
+//     res.status(200).json({ message: `Applicant's Details deleted successfully` });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to delete Applicant Details' });
+//   }
+// });
+
 // DELETE route to remove all applicants
+// Use this method if resumes are stored in public folder
 router.delete('/', async (req, res) => {
   try {
-    // Use this method if resumes are stored in public folder
     const applicants = await Applications.find();
 
     await Promise.all(
@@ -166,13 +208,20 @@ router.delete('/', async (req, res) => {
 
     await Applications.deleteMany();
     res.status(200).json({ message: 'All Applicants Details deleted successfully' });
-
-    // Use this method if resumes are stored in database
-    // await Applications.deleteMany();
-    // res.status(200).json({ message: 'All Applicants Details deleted successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete All Applicants Details' });
   }
 });
+
+// DELETE route to remove all applicants
+// Use this method if resumes are stored in mongodb atlas database
+// router.delete('/', async (req, res) => {
+//   try {
+//     await Applications.deleteMany();
+//     res.status(200).json({ message: 'All Applicants Details deleted successfully' });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to delete All Applicants Details' });
+//   }
+// });
 
 module.exports = router;

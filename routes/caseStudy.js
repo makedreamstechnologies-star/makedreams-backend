@@ -1,15 +1,58 @@
 const express = require('express');
-const multer = require('multer');
 const router = express.Router();
 const CaseStudy = require('../models/CaseStudy');
 
-// Setup multer for handling file uploads
+// Setup multerUpload for handling file uploads in the public folder
+// const fs = require('fs/promises');
+// const path = require('path');
+// const createUploader = require('../utils/multerUpload');
+// const uploadBlogImage = createUploader('case-studies');
+
+// Setup multer for handling file uploads in cloudinary
+const multer = require('multer');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
-
 const cloudinary = require("../config/cloudinary");
 
 // POST route to handle caseStudy form submission
+// Use this method if you want to store image in public folder
+// router.post('/', uploadBlogImage.single('csImage'), async (req, res) => {
+//     try {
+//       const { title, summary, description } = req.body;
+
+//       const date = new Date();
+//       const day = String(date.getDate()).padStart(2, '0');
+//       const month = String(date.getMonth() + 1).padStart(2, '0');
+//       const year = date.getFullYear();
+//       const month_name = date.toLocaleString('default', { month: 'long' });
+
+//       const csImage = req.file ? {
+//         path: `/images/case-studies/${req.file.filename}`,
+//         contentType: req.file.mimetype,
+//         filename: req.file.originalname
+//       } : null;
+
+//       const newData = {
+//         title,
+//         createdOn: `${day}.${month}.${year}`,
+//         createdDate: day,
+//         createdMonth: month_name,
+//         summary,
+//         csImage,
+//         description
+//       }      
+
+//       const caseStudy = new CaseStudy(newData);
+//       await caseStudy.save();
+//       res.status(201).json({ message: "Case Study added Successfully!" });
+//     } catch (error) {
+//         console.error('Upload error:', error);
+//         res.status(500).json({ error: 'Failed to post project' });
+//     }
+// });
+
+// POST route to handle caseStudy form submission
+// Use this method if you want to store image in cloudinary
 router.post('/', upload.single('csImage'), async (req, res) => {
     try {
       const { title, summary, description } = req.body;
@@ -19,14 +62,6 @@ router.post('/', upload.single('csImage'), async (req, res) => {
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const year = date.getFullYear();
       const month_name = date.toLocaleString('default', { month: 'long' });
-
-      // if (req.file) {
-      //   newData.csImage = {
-      //     data: req.file.buffer,
-      //     contentType: req.file.mimetype,
-      //     filename: req.file.originalname
-      //   }
-      // }
 
       const csImgUrl = req.file
         ? await cloudinary.uploadToCloudinary(req.file.buffer, 'case_study/images')
@@ -39,7 +74,6 @@ router.post('/', upload.single('csImage'), async (req, res) => {
         filename: req.file.originalname
       } : null
 
-
       const newData = {
         title,
         createdOn: `${day}.${month}.${year}`,
@@ -51,7 +85,6 @@ router.post('/', upload.single('csImage'), async (req, res) => {
       }      
 
       const caseStudy = new CaseStudy(newData);
-
       await caseStudy.save();
       res.status(201).json({ message: "Case Study added Successfully!" });
     } catch (error) {
