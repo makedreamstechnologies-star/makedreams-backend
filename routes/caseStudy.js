@@ -6,7 +6,7 @@ const CaseStudy = require('../models/CaseStudy');
 // const fs = require('fs/promises');
 // const path = require('path');
 // const createUploader = require('../utils/multerUpload');
-// const uploadBlogImage = createUploader('case-studies');
+// const uploadCSImage = createUploader('case-studies');
 
 // Setup multer for handling file uploads in cloudinary
 const multer = require('multer');
@@ -16,7 +16,7 @@ const cloudinary = require("../config/cloudinary");
 
 // POST route to handle caseStudy form submission
 // Use this method if you want to store image in public folder
-// router.post('/', uploadBlogImage.single('csImage'), async (req, res) => {
+// router.post('/', uploadCSImage.single('csImage'), async (req, res) => {
 //     try {
 //       const { title, summary, description } = req.body;
 
@@ -27,7 +27,7 @@ const cloudinary = require("../config/cloudinary");
 //       const month_name = date.toLocaleString('default', { month: 'long' });
 
 //       const csImage = req.file ? {
-//         path: `/images/case-studies/${req.file.filename}`,
+//         path: `images/case-studies/${req.file.filename}`,
 //         contentType: req.file.mimetype,
 //         filename: req.file.originalname
 //       } : null;
@@ -124,22 +124,71 @@ router.get('/:title', async (req, res) => {
     }
 });
 
-// GET route to fetch the image of the case study
-router.get('/image/:id', async (req, res) => {
-    try {
-      const { id } = req.params;
-      const caseStudy = await CaseStudy.findById(id, 'csImage');
-      if (!caseStudy || !caseStudy.csImage) {
-          return res.status(404).send(`Case Study's details not found`);
-      }
-      res.set('Content-Type', caseStudy.csImage.contentType);
-      res.send(caseStudy.csImage.data);
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch image' })
-    }
-});
+// PUT route to update a case study's details by ID
+// Use this method if image is stored in public folder
+// router.put('/:id', uploadCSImage.single('csImage'), async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const { title, summary, description } = req.body;
+    
+//     const existingCS = await CaseStudy.findById(id).select('csImage').lean();
+//     if (!existingCS) {
+//       return res.status(404).json({ error: 'Case Study not found' })
+//     }
+
+//     const date = new Date();
+//     const day = String(date.getDate()).padStart(2, '0');
+//     const month = String(date.getMonth() + 1).padStart(2, '0');
+//     const year = date.getFullYear();
+//     const month_name = date.toLocaleString('default', { month: 'long' });
+
+//     const updateData = {
+//       title,
+//       createdOn: `${day}.${month}.${year}`,
+//       createdDate: day,
+//       createdMonth: month_name,
+//       summary,
+//       description
+//     }
+
+//     if (req.file) {
+//       if (existingCS.csImage?.path) {
+//         const oldImagePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           existingCS.csImage.path
+//         );
+//         try {
+//           await fs.unlink(oldImagePath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
+//       }
+//       updateData.csImage = {
+//         path: `images/case-studies/${req.file.filename}`,
+//         contentType: req.file.mimetype,
+//         filename: req.file.originalname
+//       };
+//     }
+
+//     const updatedCS = await CaseStudy.findByIdAndUpdate(id, updateData, {
+//       new: true, // return the updated document
+//       runValidators: true // ensure it respects schema
+//     });
+//     if (!updatedCS) {
+//       return res.status(404).json({ error: 'Case Study not found' });
+//     }
+//     res.status(200).json({ message: `Case Study updated Successfully!`, caseStudy: updatedCS });
+//   } catch (error) {
+//     res.status(500).json({ error: `Failed to update case study's details` });
+//   }
+// });
 
 // PUT route to update a case study's details by ID
+// Use this method if image is stored in cloudinary
 router.put('/:id', upload.single('csImage'), async (req, res) => {
   try {
     const { id } = req.params;
@@ -164,15 +213,6 @@ router.put('/:id', upload.single('csImage'), async (req, res) => {
       summary,
       description
     }
-
-    // Only add csImage if a file is uploaded
-    // if (req.file) {
-    //   updateData.csImage = {
-    //     data: req.file.buffer,
-    //     contentType: req.file.mimetype,
-    //     filename: req.file.originalname
-    //   };
-    // }
 
     if (req.file) {
       if (existingCS.csImage?.public_id) {
@@ -201,23 +241,96 @@ router.put('/:id', upload.single('csImage'), async (req, res) => {
 });
 
 // DELETE route to remove a caseStudy by ID
+// Use this method if image is stored in public folder
+// router.delete('/:id', async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const cs = await CaseStudy.findById(id).lean();
+//     if (!cs) {
+//       return res.status(404).json({ error: 'Case Study not found' });
+//     }
+
+//     if (cs.csImage?.path) {
+//       const absolutePath = path.resolve(
+//         process.cwd(),
+//         'public',
+//         'uploads',
+//         cs.csImage.path
+//       );
+//       try {
+//         await fs.unlink(absolutePath);
+//       } catch (error) {
+//         if (error.code !== 'ENOENT') {
+//           throw error
+//         }
+//       }
+//     }
+//     await CaseStudy.findByIdAndDelete(id);
+//     res.status(200).json({ message: 'Case Study deleted Successfully!' });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to delete Case Study' });
+//   }
+// });
+
+// DELETE route to remove a caseStudy by ID
+// Use this method if image is stored in cloudinary
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const deletedCS = await CaseStudy.findByIdAndDelete(id);
-    if (deletedCS.csImage?.public_id) {
-      await cloudinary.deleteFromCloudinary(deletedCS.csImage.public_id)
-    }
-    if (!deletedCS) {
+    const cs = await CaseStudy.findById(id).lean();
+    if (!cs) {
       return res.status(404).json({ error: 'Case Study not found' });
     }
+
+    if (cs.csImage?.public_id) {
+      try {
+        await cloudinary.deleteFromCloudinary(cs.csImage.public_id)
+      } catch (error) {
+        return res.status(500).json({ error: 'Failed to delete Case Study' });
+      }
+    }
+
+    await CaseStudy.findByIdAndDelete(id);
     res.status(200).json({ message: 'Case Study deleted Successfully!' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete Case Study' });
   }
 });
 
+
 // DELETE route to remove all case studies details
+// Use this method if image is stored in public folder
+// router.delete('/', async (req, res) => {
+//   try {
+//     const cs = await CaseStudy.find().select('csImage').lean();
+
+//     await Promise.all(
+//       cs.map(async(curCS)=>{
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           curCS.csImage.path
+//         );
+//         try {
+//           await fs.unlink(absolutePath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
+//       })
+//     );
+
+//     await CaseStudy.deleteMany();
+//     res.status(200).json({ message: 'All Case Studies deleted Successfully!' });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to delete All Case Studies' });
+//   }
+// });
+
+// DELETE route to remove all case studies details
+// Use this method if image is stored in cloudinary
 router.delete('/', async (req, res) => {
   try {
     const cs = await CaseStudy.find().select('csImage').lean();

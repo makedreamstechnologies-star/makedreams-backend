@@ -8,7 +8,7 @@ const brevo = require('@getbrevo/brevo');
 // const fs = require('fs/promises');
 // const path = require('path');
 // const createUploader = require('../utils/multerUpload');
-// const uploadBlogImage = createUploader('blog');
+// const uploadBlogImage = createUploader('blogs');
 
 // Setup multer for handling file uploads in cloudinary
 const multer = require('multer');
@@ -29,7 +29,7 @@ const cloudinary = require("../config/cloudinary");
 //     const month_name = date.toLocaleString('default', { month: 'long' });
 
 //     const blog_image = req.file ? {
-//       path: `/images/blog/${req.file.filename}`,
+//       path: `images/blogs/${req.file.filename}`,
 //       contentType: req.file.mimetype,
 //       filename: req.file.originalname
 //     } : null;
@@ -203,7 +203,8 @@ router.get('/image/:id', async (req, res) => {
 //         const oldImagePath = path.resolve(
 //           process.cwd(),
 //           'public',
-//           existingBlog.blog_image.path.replace('/images/', 'images/')
+//           'uploads',
+//           existingBlog.blog_image.path
 //         );
 //         try {
 //           await fs.unlink(oldImagePath);
@@ -214,7 +215,7 @@ router.get('/image/:id', async (req, res) => {
 //         }
 //       }
 //       updateData.blog_image = {
-//         path: `/images/blog/${req.file.filename}`,
+//         path: `images/blogs/${req.file.filename}`,
 //         contentType: req.file.mimetype,
 //         filename: req.file.originalname
 //       };
@@ -319,7 +320,8 @@ router.patch('/:id', async (req, res) => {
 //       const absolutePath = path.resolve(
 //         process.cwd(),
 //         'public',
-//         blog.blog_image.path.replace('/images/', 'images/')
+//         'uploads',
+//         blog.blog_image.path
 //       );
 //       try {
 //         await fs.unlink(absolutePath);
@@ -370,7 +372,8 @@ router.delete('/:id', async (req, res) => {
 //         const absolutePath = path.resolve(
 //           process.cwd(),
 //           'public',
-//           blog.blog_image.path.replace('/images/', 'images/')
+//           'uploads',
+//           blog.blog_image.path
 //         );
 //         try {
 //           await fs.unlink(absolutePath);

@@ -1,31 +1,91 @@
 const express = require('express');
-const multer = require('multer');
 const router = express.Router();
 const Events = require('../models/Events');
 const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
 
-// Setup multer for handling file uploads
+// Setup multerMultiFolderUpload for handling file uploads in the public folder
+// const fs = require('fs/promises');
+// const path = require('path');
+// const createMultiUploader = require("../utils/multerMultiFolderUpload");
+// const eventsUpload = createMultiUploader({
+//   baseFolder: "events",
+//   fieldMap: {
+//     singleImage: "single-image",
+//     multipleImages: "multiple-images",
+//     video: "video"
+//   }
+// });
+// const multiUpload = eventsUpload.fields([
+//   { name: "singleImage", maxCount: 1 },
+//   { name: "multipleImages", maxCount: 10 },
+//   { name: "video", maxCount: 1 }
+// ]);
+
+// Setup multer for handling file uploads in the cloudinary
+const multer = require('multer');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
-
 const multiUpload = upload.fields([
   {name: 'singleImage', maxCount: 1},
-  {name: 'multipleImages', maxCount: 5},
+  {name: 'multipleImages', maxCount: 10},
   {name: 'video', maxCount: 1}
 ]);
-
 const cloudinary = require("../config/cloudinary");
 
-// let gfs;
-// mongoose.connection.once('open', () => {
-//   gfs = new GridFSBucket(mongoose.connection.db, {
-//     bucketName: `Event's images and videos`,
-//     // chunkSizeBytes: 1048576
-//   });
+// POST route to handle event form submission
+// Use this method if you want to store images and video in public folder
+// router.post('/', multiUpload, async (req, res) => {
+//     try {
+//       const { category, title, description } = req.body;
+//       const parsedCategory = JSON.parse(category);
+
+//       const date = new Date();
+//       const day = String(date.getDate()).padStart(2, '0');
+//       const month = String(date.getMonth() + 1).padStart(2, '0');
+//       const year = date.getFullYear();
+
+//       const singleFile = req.files["singleImage"]?.[0];
+//       const singleImage = singleFile ? {
+//             path: `images/events/single-image/${singleFile.filename}`,
+//             contentType: singleFile.mimetype,
+//             filename: singleFile.originalname
+//       } : null;
+
+//       const multipleFiles = req.files["multipleImages"] || [];
+//       const multipleImages = multipleFiles.map((file, index) => ({
+//           path: `images/events/multiple-images/${file.filename}`,
+//           contentType: file.mimetype,
+//           filename: file.originalname
+//       })) || [];
+
+//       const videoFile = req.files["video"]?.[0];
+//       const video = videoFile ? {
+//             path: `images/events/video/${videoFile.filename}`,
+//             contentType: videoFile.mimetype,
+//             filename: videoFile.originalname
+//       } : null;
+
+//       const event = new Events({
+//         category: parsedCategory,
+//         title,
+//         createdOn: `${day}.${month}.${year}`,
+//         description,
+//         singleImage,
+//         multipleImages,
+//         video
+//       });
+
+//       await event.save();
+//       res.status(201).json({ message: "Event added Successfully!" });
+//     } catch (error) {
+//         console.error('Upload error:', error);
+//         res.status(500).json({ error: 'Failed to post event' });
+//     }
 // });
 
 // POST route to handle event form submission
+// Use this method if you want to store images and video in cloudinary
 router.post('/', multiUpload, async (req, res) => {
     try {
       const { category, title, description } = req.body;
@@ -35,49 +95,11 @@ router.post('/', multiUpload, async (req, res) => {
       const day = String(date.getDate()).padStart(2, '0');
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const year = date.getFullYear();
-      const month_name = date.toLocaleString('default', { month: 'long' });
-
-      // const gfs = getBucket(`Event's images and videos`);
-      // Upload files to GridFS
-      // const singleImageId = req.files['singleImage']
-      //   ? await saveToGridFS(req.files['singleImage'][0], gfs)
-      //   : null;
-
-      // const multipleImageIds = req.files['multipleImages']
-      //   ? await Promise.all(req.files['multipleImages'].map(file => saveToGridFS(file, gfs)))
-      //   : [];
-
-      // const videoId = req.files['video']
-      //   ? await saveToGridFS(req.files['video'][0], gfs)
-      //   : null;
-
-      // const event = new Events({
-      //   category: parsedCategory,
-      //   title,
-      //   createdOn: `${day}.${month}.${year}`,
-      //   description,
-      //   singleImage: singleImageId,
-      //   multipleImages: multipleImageIds,
-      //   video: videoId
-      // });
 
       const singleFile = req.files["singleImage"]?.[0];
       const singleImageUrl = singleFile
         ? await cloudinary.uploadToCloudinary(singleFile.buffer, "events/single_image")
         : null;
-
-      const multipleFiles = req.files["multipleImages"] || [];
-      const multipleImageUrls = await Promise.all(
-        multipleFiles.map((file) =>
-          cloudinary.uploadToCloudinary(file.buffer, 'events/multiple_images')
-        )
-      );
-
-      const videoFile = req.files["video"]?.[0];
-      const videoUrl = videoFile
-        ? await cloudinary.uploadToCloudinary(videoFile.buffer, 'events/video', 'video')
-        : null;
-
       const singleImage = singleFile ? {
             public_id: singleImageUrl.public_id,
             url: singleImageUrl.url,
@@ -85,6 +107,12 @@ router.post('/', multiUpload, async (req, res) => {
             filename: req.files['singleImage'][0].originalname
       } : null;
 
+      const multipleFiles = req.files["multipleImages"] || [];
+      const multipleImageUrls = await Promise.all(
+        multipleFiles.map((file) =>
+          cloudinary.uploadToCloudinary(file.buffer, 'events/multiple_images')
+        )
+      );
       const multipleImages = multipleFiles.map((file, index) => ({
           public_id: multipleImageUrls[index].public_id,
           url: multipleImageUrls[index].url,
@@ -92,6 +120,11 @@ router.post('/', multiUpload, async (req, res) => {
           filename: file.originalname
       })) || [];
 
+
+      const videoFile = req.files["video"]?.[0];
+      const videoUrl = videoFile
+        ? await cloudinary.uploadToCloudinary(videoFile.buffer, 'events/video', 'video')
+        : null;
       const video = videoFile ? {
             public_id: videoUrl.public_id,
             url: videoUrl.url,
@@ -162,90 +195,11 @@ router.get('/:title', async (req, res) => {
     try {
       const { title } = req.params;
       const event = await Events.findOne({title: decodeURIComponent(title)}).select('title createdOn description singleImage multipleImages video comments').lean();
-      // const event = await Events.findOneAndUpdate( {title: decodeURIComponent(title)}, {$inc: {views: 1}}, {new: true} ).select('title createdOn description singleImage multipleImages video comments').lean();
       res.status(200).json(event);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch event details' });
     }
 });
-
-// // GET route to fetch the image from the event
-// router.get('/image/:id', async (req, res) => {
-//     try {
-//         const { id } = req.params;
-//         // const event = await Events.findById(id, 'singleImage');
-//         // if (!event || !event.singleImage) {
-//         //     return res.status(404).send('Image not found');
-//         // }
-//         // res.set('Content-Type', event.singleImage.contentType);
-//         // res.send(event.singleImage.data);
-
-//         const fileId = new mongoose.Types.ObjectId(id);
-//         const downloadStream = gfs.openDownloadStream(fileId);
-
-//         downloadStream.on('error', () => res.status(404).json({ error: 'File not found' }));
-//         downloadStream.pipe(res);
-//     } catch (error) {
-//         res.status(500).json({ error: 'Failed to fetch image' })
-//     }
-// });
-
-// // GET route to fetch the image data from the event
-// router.get('/image/data/:id', async (req, res) => {
-//     try {
-//         const { id } = req.params;
-
-//         const fileId = new mongoose.Types.ObjectId(id);
-
-//         const imageData = await mongoose.connection.db.collection(`Event's images and videos.files`).findOne({ _id: fileId });
-//         res.status(200).json(imageData)
-
-//     } catch (error) {
-//         res.status(500).json({ error: 'Failed to fetch image data' })
-//     }
-// });
-
-// // GET route to fetch single image from multipleImages
-// router.get('/images/:id', async (req, res) => {
-//   try {
-//     const { id } = req.params;
-// // router.get('/image/:id/:index', async (req, res) => {
-// //   try {
-// //     const { id, index } = req.params;
-//     // const event = await Events.findById(id, 'multipleImages');
-//     // if (!event || !event.multipleImages || !event.multipleImages[index]) {
-//     //   return res.status(404).send('Image not found');
-//     // }
-
-//     // const image = event.multipleImages[index];
-//     // res.set('Content-Type', image.contentType);
-//     // res.send(image.data);
-
-//     const fileId = new mongoose.Types.ObjectId(id);
-//     const downloadStream = gfs.openDownloadStream(fileId);
-
-//     downloadStream.on('error', () => res.status(404).json({ error: 'File not found' }));
-//     downloadStream.pipe(res);
-//   } catch (error) {
-//     res.status(500).json({ error: 'Failed to fetch image' });
-//   }
-// });
-
-// // GET route to fetch video from the event
-// router.get("/video/:id", async (req, res) => {
-//   try {
-//     const { id } = req.params;
-//     const event = await Events.findById(id, 'video');
-//     if (!event || !event.video) {
-//       return res.status(404).json({ error: "Video not found" });
-//     }
-
-//     res.set("Content-Type", event.video.contentType);
-//     res.send(event.video.data);
-//   } catch (err) {
-//     res.status(500).json({ error: "Error fetching video" });
-//   }
-// });
 
 // PUT route to update views
 router.put('/:title/views', async (req, res) => {
@@ -263,6 +217,119 @@ router.put('/:title/views', async (req, res) => {
 });
 
 // PUT route to update an event's details by ID
+// Use this method if images and video are stored in public folder
+// router.put('/:id', multiUpload, async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const { category, title, description } = req.body;
+//     const parsedCategory = JSON.parse(category);
+
+//     const existingEvent = await Events.findById(id).select('singleImage multipleImages video').lean();
+//     if (!existingEvent) {
+//       return res.status(404).json({ error: `Event's details not found` })
+//     }
+
+//     const date = new Date();
+//     const day = String(date.getDate()).padStart(2, '0');
+//     const month = String(date.getMonth() + 1).padStart(2, '0');
+//     const year = date.getFullYear();
+
+//     const updateData = {
+//       category: parsedCategory,
+//       title,
+//       createdOn: `${day}.${month}.${year}`,
+//       description,
+//     };
+
+//     const singleFile = req.files["singleImage"]?.[0];
+//     if (singleFile) {
+//       if (existingEvent.singleImage?.path) {
+//         const oldImagePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           existingEvent.singleImage.path
+//         );
+//         try {
+//           await fs.unlink(oldImagePath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
+//       }
+//       updateData.singleImage = {
+//         path: `images/events/single-image/${singleFile.filename}`,
+//         contentType: req.file.mimetype,
+//         filename: req.file.originalname
+//       };
+//     }
+
+//     const multipleFiles = req.files["multipleImages"];
+//     if (multipleFiles) {
+//       if (existingEvent.multipleImages?.length) {
+//         existingEvent.multipleImages.map(async(curImg) => {
+//           const oldImagePath = path.resolve(
+//             process.cwd(),
+//             'public',
+//             'uploads',
+//             curImg.path
+//           );
+//           try {
+//             await fs.unlink(oldImagePath);
+//           } catch (error) {
+//             if (error.code !== 'ENOENT') {
+//               throw error
+//             }
+//           }
+//         })
+//       }
+//       updateData.multipleImages = multipleFiles.map((file, index) => ({
+//         path: `images/events/multiple-images/${file.filename}`,
+//         contentType: file.mimetype,
+//         filename: file.originalname
+//       }));
+//     }
+
+//     const videoFile = req.files["video"]?.[0];
+//     if (videoFile) {
+//       if (existingEvent.video?.path) {
+//         const oldVideoPath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           existingEvent.video.path
+//         );
+//         try {
+//           await fs.unlink(oldVideoPath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
+//       }
+//       updateData.video = {
+//         path: `images/events/video/${videoFile.filename}`,
+//         contentType: videoFile.mimetype,
+//         filename: videoFile.originalname
+//       };
+//     }
+
+//     const updatedPort = await Events.findByIdAndUpdate(id, updateData, {
+//       new: true,
+//       runValidators: true
+//     });
+//     if (!updatedPort) {
+//       return res.status(404).json({ error: 'Event not found' });
+//     }
+//     res.status(200).json({ message: 'Event updated Successfully!', event: updatedPort });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to update event details' });
+//   }
+// });
+
+// PUT route to update an event's details by ID
+// Use this method if images and video are stored in cloudinary
 router.put('/:id', multiUpload, async (req, res) => {
   try {
     const { id } = req.params;
@@ -286,30 +353,6 @@ router.put('/:id', multiUpload, async (req, res) => {
       description,
     };
 
-    // if (req.files['singleImage']?.[0]) {
-    //   updateData.singleImage = {
-    //     data: req.files['singleImage'][0].buffer,
-    //     contentType: req.files['singleImage'][0].mimetype,
-    //     filename: req.files['singleImage'][0].originalname
-    //   };
-    // }
-
-    // if (req.files['multipleImages']) {
-    //   updateData.multipleImages = req.files['multipleImages'].map(file => ({
-    //     data: file.buffer,
-    //     contentType: file.mimetype,
-    //     filename: file.originalname
-    //   }));
-    // }
-
-    // if (req.files['video']?.[0]) {
-    //   updateData.video = {
-    //     data: req.files['video'][0].buffer,
-    //     contentType: req.files['video'][0].mimetype,
-    //     filename: req.files['video'][0].originalname
-    //   };
-    // }
-
     const singleFile = req.files["singleImage"]?.[0];
     if (singleFile) {
       if (existingEvent.singleImage?.public_id) {
@@ -321,7 +364,6 @@ router.put('/:id', multiUpload, async (req, res) => {
       updateData.singleImage = {
         public_id: singleImageUrl.public_id,
         url: singleImageUrl.url,
-        // data: req.files['singleImage'][0].buffer,
         contentType: req.files['singleImage'][0].mimetype,
         filename: req.files['singleImage'][0].originalname
       };
@@ -347,11 +389,6 @@ router.put('/:id', multiUpload, async (req, res) => {
         contentType: file.mimetype,
         filename: file.originalname
       }));
-      // req.files['multipleImages'].map(file => ({
-      //   data: file.buffer,
-      //   contentType: file.mimetype,
-      //   filename: file.originalname
-      // }));
     }
 
     const videoFile = req.files["video"]?.[0];
@@ -365,7 +402,6 @@ router.put('/:id', multiUpload, async (req, res) => {
       updateData.video = {
         public_id: videoUrl.public_id,
         url: videoUrl.url,
-        // data: req.files['singleImage'][0].buffer,
         contentType: req.files['video'][0].mimetype,
         filename: req.files['video'][0].originalname
       };
@@ -385,30 +421,98 @@ router.put('/:id', multiUpload, async (req, res) => {
 });
 
 // DELETE route to remove an event by ID
+// Use this method if images and video are stored in public folder
+// router.delete('/:id', async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const event = await Events.findById(id);
+//     if (!event) {
+//       return res.status(404).json({ error: 'Event not found' });
+//     }
+
+//     const deletions = [];
+//     if (event.singleImage?.path) {
+//       const absolutePath = path.resolve(
+//         process.cwd(),
+//         'public',
+//         'uploads',
+//         event.singleImage.path
+//       );
+//       deletions.push(
+//         fs.unlink(absolutePath).catch(error => {
+//           if (error.code !== 'ENOENT') throw error
+//         })
+//       )
+//     }
+
+//     if (event.multipleImages?.length) {
+//       event.multipleImages.forEach(curImg => {
+//         if (!curImg.path) return;
+
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           "public",
+//           "uploads",
+//           curImg.path
+//         );
+
+//         deletions.push(
+//           fs.unlink(absolutePath).catch(err => {
+//             if (err.code !== "ENOENT") throw err;
+//           })
+//         );
+//       });
+//     }
+
+//     if (event.video?.path) {
+//       const absolutePath = path.resolve(
+//         process.cwd(),
+//         'public',
+//         'uploads',
+//         event.video.path
+//       );
+//       deletions.push(
+//         fs.unlink(absolutePath).catch(error => {
+//           if (error.code !== 'ENOENT') throw error
+//         })
+//       )
+//     }
+
+//     await Promise.all(deletions);
+//     await Events.findByIdAndDelete(id);
+//     res.status(200).json({ message: 'Event deleted Successfully!' });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to delete Event' });
+//   }
+// });
+
+// DELETE route to remove an event by ID
+// Use this method if images and video are stored in cloudinary
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const deletedEve = await Events.findByIdAndDelete(id);
-    
-    const deletions = [];
-    if (deletedEve.singleImage?.public_id) {
-      deletions.push(cloudinary.deleteFromCloudinary(deletedEve.singleImage.public_id))
+    const event = await Events.findById(id);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found' });
     }
-    if (deletedEve.multipleImages?.length) {
+
+    const deletions = [];
+    if (event.singleImage?.public_id) {
+      deletions.push(cloudinary.deleteFromCloudinary(event.singleImage.public_id))
+    }
+    if (event.multipleImages?.length) {
       deletions.push(
-        ...deletedEve.multipleImages.map(img =>
+        ...event.multipleImages.map(img =>
           cloudinary.deleteFromCloudinary(img.public_id)
         )
       );
     }
-    if (deletedEve.video?.public_id) {
-      deletions.push(cloudinary.deleteFromCloudinary(deletedEve.video.public_id, 'video'))
+    if (event.video?.public_id) {
+      deletions.push(cloudinary.deleteFromCloudinary(event.video.public_id, 'video'))
     }
 
     await Promise.allSettled(deletions);
-    if (!deletedEve) {
-      return res.status(404).json({ error: 'Event not found' });
-    }
+    await Events.findByIdAndDelete(id);
     res.status(200).json({ message: 'Event deleted Successfully!' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete Event' });
@@ -416,13 +520,73 @@ router.delete('/:id', async (req, res) => {
 });
 
 // DELETE route to remove all events
+// Use this method if images and video are stored in public folder
+// router.delete('/', async (req, res) => {
+//   try {
+//     const events = await Events.find().select('singleImage multipleImages video').lean();
+//     const deletions = [];
+
+//     events.forEach(event => {
+//       if (event.singleImage?.path) {
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           event.singleImage.path
+//         );
+//         deletions.push(
+//           fs.unlink(absolutePath).catch(error => {
+//             if (error.code !== 'ENOENT') throw error
+//           })
+//         )
+//       }
+//       if (event.multipleImages?.length) {
+//         event.multipleImages.forEach(img => {
+//           if (!img.path) return;
+
+//           const absolutePath = path.resolve(
+//             process.cwd(),
+//             "public",
+//             "uploads",
+//             img.path
+//           );
+
+//           deletions.push(
+//             fs.unlink(absolutePath).catch(err => {
+//               if (err.code !== "ENOENT") throw err;
+//             })
+//           );
+//         });
+//       }
+//       if (event.video?.path) {
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           event.video.path
+//         );
+//         deletions.push(
+//           fs.unlink(absolutePath).catch(error => {
+//             if (error.code !== 'ENOENT') throw error
+//           })
+//         )
+//       }
+//     })
+//     await Promise.all(deletions);
+//     await Events.deleteMany();
+//     res.status(200).json({ message: 'All Events deleted Successfully!' });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to delete All Events' });
+//   }
+// });
+
+// DELETE route to remove all events
+// Use this method if images and video are stored in cloudinary
 router.delete('/', async (req, res) => {
   try {
     const events = await Events.find().select('singleImage multipleImages video').lean();
-    console.log(events);
     const allPublicIds = [];
     const allVideos = [];
-
     events.forEach(event => {
       if (event.singleImage?.public_id) {
         allPublicIds.push(event.singleImage.public_id);
@@ -440,11 +604,9 @@ router.delete('/', async (req, res) => {
     await Promise.all(
       allPublicIds.map(pid => cloudinary.deleteFromCloudinary(pid))
     )
-
     await Promise.all(
       allVideos.map(pid => cloudinary.deleteFromCloudinary(pid, 'video'))
     )
-
     await Events.deleteMany();
     res.status(200).json({ message: 'All Events deleted Successfully!' });
   } catch (error) {
@@ -541,12 +703,6 @@ router.post('/:eventId/comments/:commentId/replies', async (req, res) => {
 });
 
 // Sending subscriber mail
-// Set SendGrid API key
-// const sgMail = require('@sendgrid/mail');
-// sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-// const sgClient = require('@sendgrid/client');
-// sgClient.setApiKey(process.env.SENDGRID_API_KEY);
-
 router.post('/:eventId/comments/:commentId/sentEmail', async (req, res) => {
   const { eventId, commentId } = req.params;
   const event = await Events.findById(eventId);
@@ -572,17 +728,9 @@ router.post('/:eventId/comments/:commentId/sentEmail', async (req, res) => {
   sendSmtpEmail.subject = "Someone replied on your Comment";
   sendSmtpEmail.htmlContent = `<p>Someone replied on your Comment <strong>"${comment.commentText}"</strong> under the blog titled <strong>"${event.title}"</strong> posted on <a href="makedreamsTechnologies.com">Makedreams Technologies</a></p>`;
 
-  // const msg = {
-  //   to: `${comment.commentEmail}`,
-  //   from: 'sumitmahale174@gmail.com',
-  //   subject: 'Someone replied on your Comment',
-  //   html: `<p>Someone replied on your Comment <strong>"${comment.commentText}"</strong> under the event titled <strong>"${event.title}"</strong> posted on makedreamsTechnologies.com</p>`,
-  // };
-
   try {
     // Send the email
     await apiInstance.sendTransacEmail(sendSmtpEmail);
-    // await sgMail.send(msg);
     res.status(200).send({ message: 'Email Send', sendEmail: comment.commentEmail });
   } catch (error) {
     console.error(error);

@@ -1,62 +1,77 @@
 const express = require('express');
-const multer = require('multer');
-// const { gfsBucket } = require("../server");
-// const fs = require("fs");
 const router = express.Router();
 const Portfolio = require("../models/Portfolio");
 
-// Setup multer for handling file uploads
+// Setup multerMultiFolderUpload for handling file uploads in the public folder
+// const fs = require('fs/promises');
+// const path = require('path');
+// const createMultiUploader = require("../utils/multerMultiFolderUpload");
+// const eventsUpload = createMultiUploader({
+//   baseFolder: "projects",
+//   fieldMap: {
+//     logo: "logos",
+//     singleImage: "single-image",
+//     multipleImages: "multiple-images"
+//   }
+// });
+// const multiUpload = eventsUpload.fields([
+//   { name: "logo", maxCount: 1 },
+//   { name: "singleImage", maxCount: 1 },
+//   { name: "multipleImages", maxCount: 5 }
+// ]);
+
+// Setup multer for handling file uploads in the cloudinary
+const multer = require('multer');
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
-
-const cloudinary = require("../config/cloudinary");
-
 const multiUpload = upload.fields([
   {name: 'logo', maxCount: 1},
   {name: 'singleImage', maxCount: 1},
-  {name: 'multipleImages', maxCount: 10}
+  {name: 'multipleImages', maxCount: 5}
 ])
+const cloudinary = require("../config/cloudinary");
 
 // POST route to handle portfolio form submission
-// router.post('/', upload.single('singleImage'), async (req, res) => {
+// Use this method if you want to store images in public folder
+// router.post('/', multiUpload, async (req, res) => {
 //     try {
-//         const { type, name, title, link, description } = req.body;
-//         const parsedType = JSON.parse(type);
-//         const parsedLink = JSON.parse(link);
+//         const { service, title, url, summary, description } = req.body;
+//         const parsedService = JSON.parse(service);
 
-//         // const newData = {
-//         //   type: parsedType,
-//         //   name,
-//         //   title,
-//         //   link: parsedLink,
-//         //   description
-//         // }
+//         const logoFile = req.files["logo"]?.[0];
+//         const logo = logoFile ? {
+//               path: `images/projects/logos/${logoFile.filename}`,
+//               contentType: logoFile.mimetype,
+//               filename: logoFile.originalname
+//         } : null;
 
-//         const singleImage = {
-//           data: req.file.buffer,
-//           contentType: req.file.mimetype,
-//           filename: req.file.originalname
-//         }
+//         const singleFile = req.files["singleImage"]?.[0];
+//         const singleImage = singleFile ? {
+//               path: `images/projects/single-image/${singleFile.filename}`,
+//               contentType: singleFile.mimetype,
+//               filename: singleFile.originalname
+//         } : null;
 
-//         // if (req.file) {
-//         //   newData.singleImage = {
-//         //     data: req.file.buffer,
-//         //     contentType: req.file.mimetype,
-//         //     filename: req.file.originalname
-//         //   }
-//         // }
+//         const multipleFiles = req.files["multipleImages"] || [];
+//         const multipleImages = multipleFiles.map((file, index) => ({
+//             path: `images/projects/multiple-images/${file.filename}`,
+//             contentType: file.mimetype,
+//             filename: file.originalname
+//         })) || [];
 
 //         const portfolio = new Portfolio({
-//           type: parsedType,
-//           name,
+//           service: parsedService,
 //           title,
-//           link: parsedLink,
+//           url,
+//           summary,
 //           description,
-//           singleImage
+//           logo,
+//           singleImage,
+//           multipleImages
 //         });
 
 //         await portfolio.save();
-//         res.status(201).json({ message: "Project Posted" });
+//         res.status(201).json({ message: 'Project added Successfully!' });
 //     } catch (error) {
 //         console.error('Upload error:', error);
 //         res.status(500).json({ error: 'Failed to post project' });
@@ -64,52 +79,16 @@ const multiUpload = upload.fields([
 // });
 
 // POST route to handle portfolio form submission
+// Use this method if you want to store images in cloudinary
 router.post('/', multiUpload, async (req, res) => {
     try {
         const { service, title, url, summary, description } = req.body;
         const parsedService = JSON.parse(service);
 
-        // const logo = req.files['logo']?.[0]
-        // ? {
-        //       data: req.files['logo'][0].buffer,
-        //       contentType: req.files['logo'][0].mimetype,
-        //       filename: req.files['logo'][0].originalname
-        //   }
-        // : null;
-
-        // const singleImage = req.files['singleImage']?.[0]
-        // ? {
-        //       data: req.files['singleImage'][0].buffer,
-        //       contentType: req.files['singleImage'][0].mimetype,
-        //       filename: req.files['singleImage'][0].originalname
-        //   }
-        // : null;
-
-        // const multipleImages = req.files['multipleImages']?.map(file => ({
-        //     data: file.buffer,
-        //     contentType: file.mimetype,
-        //     filename: file.originalname
-        // })) || [];
-
-
-
         const logoFile = req.files["logo"]?.[0];
         const logoUrl = logoFile
           ? await cloudinary.uploadToCloudinary(logoFile.buffer, "portfolio/logo")
           : null;
-
-        const singleFile = req.files["singleImage"]?.[0];
-        const singleImageUrl = singleFile
-          ? await cloudinary.uploadToCloudinary(singleFile.buffer, "portfolio/single")
-          : null;
-
-        const multipleFiles = req.files["multipleImages"] || [];
-        const multipleImageUrls = await Promise.all(
-          multipleFiles.map((file) =>
-            cloudinary.uploadToCloudinary(file.buffer, "portfolio/multiple")
-          )
-        );
-
         const logo = logoFile ? {
               public_id: logoUrl.public_id,
               url: logoUrl.url,
@@ -117,6 +96,10 @@ router.post('/', multiUpload, async (req, res) => {
               filename: req.files['logo'][0].originalname
         } : null;
 
+        const singleFile = req.files["singleImage"]?.[0];
+        const singleImageUrl = singleFile
+          ? await cloudinary.uploadToCloudinary(singleFile.buffer, "portfolio/single")
+          : null;
         const singleImage = singleFile ? {
               public_id: singleImageUrl.public_id,
               url: singleImageUrl.url,
@@ -124,51 +107,18 @@ router.post('/', multiUpload, async (req, res) => {
               filename: req.files['singleImage'][0].originalname
         } : null;
 
+        const multipleFiles = req.files["multipleImages"] || [];
+        const multipleImageUrls = await Promise.all(
+          multipleFiles.map((file) =>
+            cloudinary.uploadToCloudinary(file.buffer, "portfolio/multiple")
+          )
+        );
         const multipleImages = multipleFiles.map((file, index) => ({
             public_id: multipleImageUrls[index].public_id,
             url: multipleImageUrls[index].url,
             contentType: file.mimetype,
             filename: file.originalname
         })) || [];
-
-        // const logoFile = req.files["logo"]?.[0];
-        // const logo = logoFile
-        //   ? (async () => {
-        //       const result = await cloudinary.uploadToCloudinary(logoFile.buffer, "portfolio/logo");
-        //       return {
-        //         public_id: result.public_id,
-        //         url: result.secure_url,
-        //         contentType: logoFile.mimetype,
-        //         filename: logoFile.originalname
-        //       };
-        //     })()
-        //   : null;
-
-        // const singleFile = req.files["singleImage"]?.[0];
-        // const singleImage = singleFile
-        //   ? (async () => {
-        //       const result = await cloudinary.uploadToCloudinary(singleFile.buffer, "portfolio/single");
-        //       return {
-        //         public_id: result.public_id,
-        //         url: result.secure_url,
-        //         contentType: singleFile.mimetype,
-        //         filename: singleFile.originalname
-        //       };
-        //     })()
-        //   : null;
-
-        // const multipleFiles = req.files["multipleImages"] || [];
-        // const multipleImages = await Promise.all(
-        //   multipleFiles.map(async (file) => {
-        //     const result = await cloudinary.uploadToCloudinary(file.buffer, "portfolio/multiple");
-        //     return {
-        //       public_id: result.public_id,
-        //       url: result.secure_url,
-        //       contentType: file.mimetype,
-        //       filename: file.originalname
-        //     };
-        //   })
-        // );
 
         const portfolio = new Portfolio({
           service: parsedService,
@@ -215,72 +165,123 @@ router.get('/:title', async (req, res) => {
       const { title } = req.params;
       const normalized = title.replace(/\s+/g, '[- ]');
       const portfolio = await Portfolio.findOne({ title: { $regex: new RegExp(`^${normalized}$`, 'i') } }).select('service title description multipleImages').lean();
-      // const portfolio = await Portfolio.findOne({ title: decodeURIComponent(title) }).select('service title description multipleImages').lean();
       res.status(200).json(portfolio);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch project details' });
     }
 });
 
-// GET route to fetch single image
-// router.get('/:name', async (req, res) => {
-//     try {
-//       const { name } = req.params;
-//       const portfolio = await Portfolio.findOne({ name: decodeURIComponent(name) });
-//       res.status(200).json(portfolio);
-//     } catch (error) {
-//       res.status(500).json({ error: 'Failed to fetch project details' });
+// PUT route to update project's details by ID
+// Use this method if images are stored in public folder
+// router.put('/:id', multiUpload, async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const { service, title, url, summary, description } = req.body;
+//     const parsedService = JSON.parse(service);
+
+//     const existingPort = await Portfolio.findById(id).select('logo singleImage multipleImages').lean();
+//     if (!existingPort) {
+//       return res.status(404).json({ error: 'Project not found' })
 //     }
+
+//     const updateData = {
+//       service: parsedService,
+//       title,
+//       url,
+//       summary,
+//       description,
+//     };
+
+//     const logoFile = req.files["logo"]?.[0];
+//     if (logoFile) {
+//       if (existingPort.logo?.path) {
+//         const oldVideoPath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           existingPort.logo.path
+//         );
+//         try {
+//           await fs.unlink(oldVideoPath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
+//       }
+//       updateData.logo = {
+//         path: `images/projects/logos/${logoFile.filename}`,
+//         contentType: logoFile.mimetype,
+//         filename: logoFile.originalname
+//       };
+//     }
+
+//     const singleFile = req.files["singleImage"]?.[0];
+//     if (singleFile) {
+//       if (existingPort.singleImage?.path) {
+//         const oldImagePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           existingPort.singleImage.path
+//         );
+//         try {
+//           await fs.unlink(oldImagePath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
+//       }
+//       updateData.singleImage = {
+//         path: `images/projects/single-image/${singleFile.filename}`,
+//         contentType: singleFile.mimetype,
+//         filename: singleFile.originalname
+//       };
+//     }
+
+//     const multipleFiles = req.files["multipleImages"];
+//     if (multipleFiles) {
+//       if (existingPort.multipleImages?.length) {
+//         existingPort.multipleImages.map(async(curImg) => {
+//           const oldImagePath = path.resolve(
+//             process.cwd(),
+//             'public',
+//             'uploads',
+//             curImg.path
+//           );
+//           try {
+//             await fs.unlink(oldImagePath);
+//           } catch (error) {
+//             if (error.code !== 'ENOENT') {
+//               throw error
+//             }
+//           }
+//         })
+//       }
+//       updateData.multipleImages = multipleFiles.map((file, index) => ({
+//         path: `images/projects/multiple-images/${file.filename}`,
+//         contentType: file.mimetype,
+//         filename: file.originalname
+//       }));
+//     }
+
+//     const updatedPort = await Portfolio.findByIdAndUpdate(id, updateData, {
+//       new: true, // return the updated document
+//       runValidators: true // ensure it respects schema
+//     });
+//     if (!updatedPort) {
+//       return res.status(404).json({ error: 'Project not found' });
+//     }
+//     res.status(200).json({ message: 'Project details updated Successfully!', portfolio: updatedPort });
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ error: 'Failed to update project details' });
+//   }
 // });
 
-// GET route to fetch the image from the portfolio
-router.get('/logo/:id', async (req, res) => {
-    try {
-        const { id } = req.params;
-        const portfolio = await Portfolio.findById(id, 'logo');
-        if (!portfolio || !portfolio.logo) {
-            return res.status(404).send('Logo not found');
-        }
-        res.set('Content-Type', portfolio.logo.contentType);
-        res.send(portfolio.logo.data);
-    } catch (error) {
-        res.status(500).json({ error: 'Failed to fetch logo' })
-    }
-});
-
-// GET route to fetch the image from the portfolio
-router.get('/image/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const portfolio = await Portfolio.findById(id, 'singleImage');
-    if (!portfolio || !portfolio.singleImage) {
-      return res.status(404).send('Image not found');
-    }
-    res.set('Content-Type', portfolio.singleImage.contentType);
-    res.send(portfolio.singleImage.data);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch image' })
-  }
-});
-
-// GET route to fetch single image from multipleImages
-router.get('/image/:id/:index', async (req, res) => {
-  try {
-    const { id, index } = req.params;
-    const portfolio = await Portfolio.findById(id, 'multipleImages');
-    if (!portfolio || !portfolio.multipleImages || !portfolio.multipleImages[index]) {
-      return res.status(404).send('Image not found');
-    }
-
-    const image = portfolio.multipleImages[index];
-    res.set('Content-Type', image.contentType);
-    res.send(image.data);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch image' });
-  }
-});
-
 // PUT route to update project's details by ID
+// Use this method if images are stored in cloudinary
 router.put('/:id', multiUpload, async (req, res) => {
   try {
     const { id } = req.params;
@@ -311,7 +312,6 @@ router.put('/:id', multiUpload, async (req, res) => {
       updateData.logo = {
         public_id: logoUrl.public_id,
         url: logoUrl.url,
-        // data: req.files['logo'][0].buffer,
         contentType: req.files['logo'][0].mimetype,
         filename: req.files['logo'][0].originalname
       };
@@ -328,7 +328,6 @@ router.put('/:id', multiUpload, async (req, res) => {
       updateData.singleImage = {
         public_id: singleImageUrl.public_id,
         url: singleImageUrl.url,
-        // data: req.files['singleImage'][0].buffer,
         contentType: req.files['singleImage'][0].mimetype,
         filename: req.files['singleImage'][0].originalname
       };
@@ -354,11 +353,6 @@ router.put('/:id', multiUpload, async (req, res) => {
         contentType: file.mimetype,
         filename: file.originalname
       }));
-      // req.files['multipleImages'].map(file => ({
-      //   data: file.buffer,
-      //   contentType: file.mimetype,
-      //   filename: file.originalname
-      // }));
     }
 
     const updatedPort = await Portfolio.findByIdAndUpdate(id, updateData, {
@@ -376,36 +370,98 @@ router.put('/:id', multiUpload, async (req, res) => {
 });
 
 // DELETE route to remove project's by ID
+// Use this method if images are stored in public folder
+// router.delete('/:id', async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const port = await Portfolio.findById(id);
+//     if (!port) {
+//       return res.status(404).json({ error: 'Project not found' });
+//     }
+//     const deletions = [];
+//     if (port.logo?.path) {
+//       const absolutePath = path.resolve(
+//         process.cwd(),
+//         'public',
+//         'uploads',
+//         port.logo.path
+//       );
+//       deletions.push(
+//         fs.unlink(absolutePath).catch(error => {
+//           if (error.code !== 'ENOENT') throw error
+//         })
+//       )
+//     }
+
+//     if (port.singleImage?.path) {
+//       const absolutePath = path.resolve(
+//         process.cwd(),
+//         'public',
+//         'uploads',
+//         port.singleImage.path
+//       );
+//       deletions.push(
+//         fs.unlink(absolutePath).catch(error => {
+//           if (error.code !== 'ENOENT') throw error
+//         })
+//       )
+//     }
+
+//     if (port.multipleImages?.length) {
+//       port.multipleImages.forEach(curImg => {
+//         if (!curImg.path) return;
+
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           "public",
+//           "uploads",
+//           curImg.path
+//         );
+
+//         deletions.push(
+//           fs.unlink(absolutePath).catch(err => {
+//             if (err.code !== "ENOENT") throw err;
+//           })
+//         );
+//       });
+//     }
+
+//     await Promise.all(deletions);
+//     await Portfolio.findByIdAndDelete(id);
+//     res.status(200).json({ message: 'Project deleted Successfully!' });
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ error: 'Failed to delete Project' });
+//   }
+// });
+
+// DELETE route to remove project's by ID
+// Use this method if images are stored in cloudinary
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const deletedPort = await Portfolio.findByIdAndDelete(id);
-    
+    const port = await Portfolio.findById(id);
+    if (!port) {
+      return res.status(404).json({ error: 'Project not found' });
+    }
     const deletions = [];
 
-    if (deletedPort.logo?.public_id) {
-      deletions.push(cloudinary.deleteFromCloudinary(deletedPort.logo.public_id))
+    if (port.logo?.public_id) {
+      deletions.push(cloudinary.deleteFromCloudinary(port.logo.public_id))
     }
-    if (deletedPort.singleImage?.public_id) {
-      deletions.push(cloudinary.deleteFromCloudinary(deletedPort.singleImage.public_id))
+    if (port.singleImage?.public_id) {
+      deletions.push(cloudinary.deleteFromCloudinary(port.singleImage.public_id))
     }
-    if (deletedPort.multipleImages?.length) {
+    if (port.multipleImages?.length) {
       deletions.push(
-        ...deletedPort.multipleImages.map(img =>
+        ...port.multipleImages.map(img =>
           cloudinary.deleteFromCloudinary(img.public_id)
         )
       );
-      // await Promise.all(
-      //   deletedPort.multipleImages.map(img =>
-      //     cloudinary.deleteFromCloudinary(img.public_id)
-      //   )
-      // );
     }
 
     await Promise.allSettled(deletions);
-    if (!deletedPort) {
-      return res.status(404).json({ error: 'Project not found' });
-    }
+    await Portfolio.findByIdAndDelete(id);
     res.status(200).json({ message: 'Project deleted Successfully!' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete Project' });
@@ -413,6 +469,68 @@ router.delete('/:id', async (req, res) => {
 });
 
 // DELETE route to remove all projects
+// Use this method if images are stored in public folder
+// router.delete('/', async (req, res) => {
+//   try {
+//     const portfolio = await Portfolio.find();
+//     const deletions = [];
+
+//     portfolio.forEach(curPort => {
+//       if (curPort.logo?.path) {
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           curPort.logo.path
+//         );
+//         deletions.push(
+//           fs.unlink(absolutePath).catch(error => {
+//             if (error.code !== 'ENOENT') throw error
+//           })
+//         )
+//       }
+//       if (curPort.singleImage?.path) {
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           curPort.singleImage.path
+//         );
+//         deletions.push(
+//           fs.unlink(absolutePath).catch(error => {
+//             if (error.code !== 'ENOENT') throw error
+//           })
+//         )
+//       }
+//       if (curPort.multipleImages?.length) {
+//         curPort.multipleImages.forEach(img => {
+//           if (!img.path) return;
+
+//           const absolutePath = path.resolve(
+//             process.cwd(),
+//             "public",
+//             "uploads",
+//             img.path
+//           );
+
+//           deletions.push(
+//             fs.unlink(absolutePath).catch(err => {
+//               if (err.code !== "ENOENT") throw err;
+//             })
+//           );
+//         });
+//       }
+//     })
+//     await Promise.all(deletions);
+//     await Portfolio.deleteMany();
+//     res.status(200).json({ message: 'All Projects deleted Successfully!' });
+//   } catch (error) {
+//     res.status(500).json({ error: 'Failed to delete All Projects' });
+//   }
+// });
+
+// DELETE route to remove all projects
+// Use this method if images are stored in cloudinary
 router.delete('/', async (req, res) => {
   try {
     const portfolio = await Portfolio.find();
@@ -436,10 +554,7 @@ router.delete('/', async (req, res) => {
       allPublicIds.map(pid => cloudinary.deleteFromCloudinary(pid))
     )
     await Portfolio.deleteMany();
-    res.status(200).json({
-      message: `All ${projects.length} projects and ${allPublicIds.length} images deleted Successfully!`
-    });
-    // res.status(200).json({ message: 'All Projects in portfolio deleted' });
+    res.status(200).json({ message: 'All Projects deleted Successfully!' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete All Projects' });
   }
