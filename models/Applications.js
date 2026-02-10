@@ -8,6 +8,7 @@ const applicationsSchema = new mongoose.Schema({
   position: String,
   resume: {
     data: Buffer,
+    driveFileId: String,
     path: String,
     contentType: String,
     filename: String,

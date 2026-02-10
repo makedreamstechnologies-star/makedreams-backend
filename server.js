@@ -62,13 +62,15 @@ app.use(session({
   }),
   cookie: {
     httpOnly: true,
-    secure: true,
-    // sameSite: 'lax',
-    sameSite: 'none',
+    secure: false,
+    sameSite: 'lax',
+    // sameSite: 'none',
     maxAge: 1*24*60*60*1000
   }
 }));
 
+// Uncommit it need a new GOOGLE_REFRESH_TOKEN and then run /auth in the browser 
+// app.use('/google', require('./routes/googleAuth'));
 app.use('/images', express.static(path.join(process.cwd(), 'public/uploads/images')));
 app.use('/api/subscribe', subscribeRoutes);
 app.use('/api/contact', contactRoutes);

@@ -2,11 +2,15 @@ const express = require('express');
 const router = express.Router();
 const Applications = require('../models/Applications');
 
-// Setup multerUpload for handling file uploads in the public folder
-const fs = require('fs/promises');
+// Setup multerUpload for handling file uploads in the google drive
 const path = require('path');
-const createUploader = require('../utils/multerUploadResume');
-const uploadResume = createUploader();
+const multer = require('multer');
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
+const { drive, uploadToDrive } = require('../utils/uploadGoogleDrive');
+// const fs = require('fs/promises');
+// const createUploader = require('../utils/multerUploadResume');
+// const uploadResume = createUploader();
 
 // Setup multer for handling file uploads in mongodb atlas database
 // const multer = require('multer');
@@ -14,8 +18,8 @@ const uploadResume = createUploader();
 // const upload = multer({ storage: storage });
 
 // POST route to handle application form submission
-// Use this method if you want to store resume in public folder
-router.post('/', uploadResume.single('resume'), async (req, res) => {
+// Use this method if you want to store resume in google drive
+router.post('/', upload.single('resume'), async (req, res) => {
   try {
     const { full_name, email_address, phone_number, it_related, position } = req.body;
 
@@ -24,8 +28,14 @@ router.post('/', uploadResume.single('resume'), async (req, res) => {
       return res.status(400).json({ error: 'You have already applied for this position.' });
     }
 
+    const extension = path.extname(req.file.originalname);
+
+    const newResumeName = `${full_name}_${position}_Resume${extension}`;
+
+    const driveFileId = await uploadToDrive(req.file, newResumeName);
+
     const resume = {
-      path: `/public/uploads/applicants-resumes/${req.file.filename}`,
+      driveFileId,
       contentType: req.file.mimetype,
       filename: req.file.originalname
     };
@@ -92,23 +102,38 @@ router.get('/', async (req, res) => {
 });
 
 // GET route to download/preview resume by ID
-// Use this method if resumes are stored in public folder
+// Use this method if resumes are stored in google drive
 router.get('/:id/resume', async (req, res) => {
   try {
     const application = await Applications.findById(req.params.id);
-    if (!application || !application.resume || !application.resume.path) {
+    if (!application || !application.resume || !application.resume.driveFileId) {
       return res.status(404).json({ error: 'Resume not found' });
     }
 
-    const absolutePath = path.join(
-      process.cwd(),
-      application.resume.path
+    // Set headers before streaming
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${application.resume.filename}"`
+    );
+    res.setHeader('Content-Type', application.resume.contentType);
+
+    const driveResponse = await drive.files.get(
+      { fileId: application.resume.driveFileId, alt: 'media' },
+      { responseType: 'stream' }
     );
 
-    res.download(
-      absolutePath,
-      application.resume.filename
-    );
+    driveResponse.data.pipe(res);
+
+    // For storing in the public folder
+    // const absolutePath = path.join(
+    //   process.cwd(),
+    //   application.resume.path
+    // );
+
+    // res.download(
+    //   absolutePath,
+    //   application.resume.filename
+    // );
 
   } catch (err) {
     console.error('Download error:', err);
@@ -139,7 +164,7 @@ router.get('/:id/resume', async (req, res) => {
 // });
 
 // DELETE route to remove a applicant by ID
-// Use this method if resumes are stored in mongodb atlas database
+// Use this method if resumes are stored in google drive
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -148,15 +173,13 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Applicant not found' });
     }
 
-    if (applicant.resume?.path) {
-      const absolutePath = path.join(
-        process.cwd(),
-        applicant.resume.path
-      );
+    if (applicant.resume?.driveFileId) {
       try {
-        await fs.unlink(absolutePath);
+        await drive.files.delete({
+          fileId: applicant.resume.driveFileId
+        });
       } catch (error) {
-        if (error.code !== "ENOENT") {
+        if (error.code !== 404) {
           throw error;
         }
       }
@@ -185,22 +208,22 @@ router.delete('/:id', async (req, res) => {
 // });
 
 // DELETE route to remove all applicants
-// Use this method if resumes are stored in public folder
+// Use this method if resumes are stored in google drive
 router.delete('/', async (req, res) => {
   try {
     const applicants = await Applications.find();
 
     await Promise.all(
       applicants.map(async(applicant) =>{
-        const absolutePath = path.join(
-          process.cwd(),
-          applicant.resume.path
-        )
-        try {
-          await fs.unlink(absolutePath);
-        } catch (error) {
-          if (error.code !== 'ENOENT') {
-            throw error;
+        if (applicant.resume?.driveFileId) {
+          try {
+            await drive.files.delete({
+              fileId: applicant.resume.driveFileId
+            });
+          } catch (error) {
+            if (error.code !== 404) {
+              throw error;
+            }
           }
         }
       })
