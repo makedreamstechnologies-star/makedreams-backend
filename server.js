@@ -31,7 +31,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "https://flourishing-cucurucho-1afbe7.netlify.app",
-  "https://makedreams-technologies.vercel.app/"
+  "https://makedreams-technologies.vercel.app"
 ];
 
 app.set('trust proxy', 1);
