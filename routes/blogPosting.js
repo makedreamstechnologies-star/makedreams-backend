@@ -5,59 +5,20 @@ const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
 
 // Setup multerUpload for handling file uploads in the public folder
-const fs = require('fs/promises');
-const path = require('path');
-const createUploader = require('../utils/multerUpload');
-const uploadBlogImage = createUploader('blogs');
+// const fs = require('fs/promises');
+// const path = require('path');
+// const createUploader = require('../utils/multerUpload');
+// const uploadBlogImage = createUploader('blogs');
 
 // Setup multer for handling file uploads in cloudinary
-// const multer = require('multer');
-// const storage = multer.memoryStorage();
-// const upload = multer({ storage: storage });
-// const cloudinary = require("../config/cloudinary");
+const multer = require('multer');
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
+const cloudinary = require("../config/cloudinary");
 
 // POST route to handle blog form submission
 // Use this method if you want to store image in public folder
-router.post('/', uploadBlogImage.single('blog_image'), async (req, res) => {
-  try {
-    const { title, full_name, summary, description, status } = req.body;
-
-    const date = new Date();
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    const month_name = date.toLocaleString('default', { month: 'long' });
-
-    const blog_image = req.file ? {
-      path: `images/blogs/${req.file.filename}`,
-      contentType: req.file.mimetype,
-      filename: req.file.originalname
-    } : null;
-
-    const newData = {
-      title,
-      full_name,
-      createdOn: `${day}.${month}.${year}`,
-      createdDate: day,
-      createdMonth: month_name,
-      summary,
-      description,
-      blog_image,
-      status,
-    }
-
-    const blog = new BlogPosting(newData);
-    await blog.save();
-    res.status(201).json({ message: 'Blog Added Successfully!' });
-  } catch (error) {
-    console.error('Upload error:', error);
-    res.status(500).json({ error: 'Failed to publish blog' });
-  }
-});
-
-// POST route to handle blog form submission
-// Use this method if you want to store image in cloudinary
-// router.post('/', upload.single('blog_image'), async (req, res) => {
+// router.post('/', uploadBlogImage.single('blog_image'), async (req, res) => {
 //   try {
 //     const { title, full_name, summary, description, status } = req.body;
 
@@ -67,15 +28,10 @@ router.post('/', uploadBlogImage.single('blog_image'), async (req, res) => {
 //     const year = date.getFullYear();
 //     const month_name = date.toLocaleString('default', { month: 'long' });
 
-//     const blogImageUrl = req.file
-//       ? await cloudinary.uploadToCloudinary(req.file.buffer, "blog/images")
-//       : null;
-
 //     const blog_image = req.file ? {
-//           public_id: blogImageUrl.public_id,
-//           url: blogImageUrl.url,
-//           contentType: req.file.mimetype,
-//           filename: req.file.originalname
+//       path: `images/blogs/${req.file.filename}`,
+//       contentType: req.file.mimetype,
+//       filename: req.file.originalname
 //     } : null;
 
 //     const newData = {
@@ -98,6 +54,50 @@ router.post('/', uploadBlogImage.single('blog_image'), async (req, res) => {
 //     res.status(500).json({ error: 'Failed to publish blog' });
 //   }
 // });
+
+// POST route to handle blog form submission
+// Use this method if you want to store image in cloudinary
+router.post('/', upload.single('blog_image'), async (req, res) => {
+  try {
+    const { title, full_name, summary, description, status } = req.body;
+
+    const date = new Date();
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    const month_name = date.toLocaleString('default', { month: 'long' });
+
+    const blogImageUrl = req.file
+      ? await cloudinary.uploadToCloudinary(req.file.buffer, "blog/images")
+      : null;
+
+    const blog_image = req.file ? {
+          public_id: blogImageUrl.public_id,
+          url: blogImageUrl.url,
+          contentType: req.file.mimetype,
+          filename: req.file.originalname
+    } : null;
+
+    const newData = {
+      title,
+      full_name,
+      createdOn: `${day}.${month}.${year}`,
+      createdDate: day,
+      createdMonth: month_name,
+      summary,
+      description,
+      blog_image,
+      status,
+    }
+
+    const blog = new BlogPosting(newData);
+    await blog.save();
+    res.status(201).json({ message: 'Blog Added Successfully!' });
+  } catch (error) {
+    console.error('Upload error:', error);
+    res.status(500).json({ error: 'Failed to publish blog' });
+  }
+});
 
 // GET route to fetch blog details
 router.get('/', async (req, res) => {
@@ -171,73 +171,7 @@ router.get('/image/:id', async (req, res) => {
 
 // PUT route to update a blog by ID
 // Use this method if image is stored in public folder
-router.put('/:id', uploadBlogImage.single('blog_image'), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { title, full_name, summary, description, status } = req.body;
-
-    const existingBlog = await BlogPosting.findById(id).select('blog_image').lean();
-    if (!existingBlog) {
-      return res.status(404).json({ error: 'Blog not found' })
-    }
-
-    const date = new Date();
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    const month_name = date.toLocaleString('default', { month: 'long' });
-
-    const updateData = {
-      title,
-      full_name,
-      createdOn: `${day}.${month}.${year}`,
-      createdDate: day,
-      createdMonth: month_name,
-      summary,
-      description,
-      status,
-    };
-
-    if (req.file) {
-      if (existingBlog.blog_image?.path) {
-        const oldImagePath = path.resolve(
-          process.cwd(),
-          'public',
-          'uploads',
-          existingBlog.blog_image.path
-        );
-        try {
-          await fs.unlink(oldImagePath);
-        } catch (error) {
-          if (error.code !== 'ENOENT') {
-            throw error
-          }
-        }
-      }
-      updateData.blog_image = {
-        path: `images/blogs/${req.file.filename}`,
-        contentType: req.file.mimetype,
-        filename: req.file.originalname
-      };
-    }
-
-    const updatedBlog = await BlogPosting.findByIdAndUpdate(id, updateData, {
-      new: true, // return the updated document
-      runValidators: true // ensure it respects schema
-    });
-    if (!updatedBlog) {
-      return res.status(404).json({ error: 'Blog not found' });
-    }
-    res.status(200).json({ message: 'Blog updated Successfully!', blog: updatedBlog });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Failed to update blog' });
-  }
-});
-
-// PUT route to update a blog by ID
-// Use this method if image is stored in cloudinary
-// router.put('/:id', upload.single('blog_image'), async (req, res) => {
+// router.put('/:id', uploadBlogImage.single('blog_image'), async (req, res) => {
 //   try {
 //     const { id } = req.params;
 //     const { title, full_name, summary, description, status } = req.body;
@@ -265,13 +199,23 @@ router.put('/:id', uploadBlogImage.single('blog_image'), async (req, res) => {
 //     };
 
 //     if (req.file) {
-//       if (existingBlog.blog_image?.public_id) {
-//         await cloudinary.deleteFromCloudinary(existingBlog.blog_image.public_id)
+//       if (existingBlog.blog_image?.path) {
+//         const oldImagePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           existingBlog.blog_image.path
+//         );
+//         try {
+//           await fs.unlink(oldImagePath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
 //       }
-//       const blogImageUrl = await cloudinary.uploadToCloudinary(req.file.buffer, 'blog/images')
 //       updateData.blog_image = {
-//         public_id: blogImageUrl.public_id,
-//         url: blogImageUrl.url,
+//         path: `images/blogs/${req.file.filename}`,
 //         contentType: req.file.mimetype,
 //         filename: req.file.originalname
 //       };
@@ -291,6 +235,62 @@ router.put('/:id', uploadBlogImage.single('blog_image'), async (req, res) => {
 //   }
 // });
 
+// PUT route to update a blog by ID
+// Use this method if image is stored in cloudinary
+router.put('/:id', upload.single('blog_image'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, full_name, summary, description, status } = req.body;
+
+    const existingBlog = await BlogPosting.findById(id).select('blog_image').lean();
+    if (!existingBlog) {
+      return res.status(404).json({ error: 'Blog not found' })
+    }
+
+    const date = new Date();
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
+    const month_name = date.toLocaleString('default', { month: 'long' });
+
+    const updateData = {
+      title,
+      full_name,
+      createdOn: `${day}.${month}.${year}`,
+      createdDate: day,
+      createdMonth: month_name,
+      summary,
+      description,
+      status,
+    };
+
+    if (req.file) {
+      if (existingBlog.blog_image?.public_id) {
+        await cloudinary.deleteFromCloudinary(existingBlog.blog_image.public_id)
+      }
+      const blogImageUrl = await cloudinary.uploadToCloudinary(req.file.buffer, 'blog/images')
+      updateData.blog_image = {
+        public_id: blogImageUrl.public_id,
+        url: blogImageUrl.url,
+        contentType: req.file.mimetype,
+        filename: req.file.originalname
+      };
+    }
+
+    const updatedBlog = await BlogPosting.findByIdAndUpdate(id, updateData, {
+      new: true, // return the updated document
+      runValidators: true // ensure it respects schema
+    });
+    if (!updatedBlog) {
+      return res.status(404).json({ error: 'Blog not found' });
+    }
+    res.status(200).json({ message: 'Blog updated Successfully!', blog: updatedBlog });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Failed to update blog' });
+  }
+});
+
 // PATCH route to update status for the blog by ID
 router.patch('/:id', async (req, res) => {
   try {
@@ -308,38 +308,6 @@ router.patch('/:id', async (req, res) => {
 
 // DELETE route to remove a blog by ID
 // Use this method if image is stored in public folder
-router.delete('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const blog = await BlogPosting.findById(id).lean();
-    if (!blog) {
-      return res.status(404).json({ error: 'Blog not found' });
-    }
-
-    if (blog.blog_image?.path) {
-      const absolutePath = path.resolve(
-        process.cwd(),
-        'public',
-        'uploads',
-        blog.blog_image.path
-      );
-      try {
-        await fs.unlink(absolutePath);
-      } catch (error) {
-        if (error.code !== 'ENOENT') {
-          throw error
-        }
-      }
-    }
-    await BlogPosting.findByIdAndDelete(id);
-    res.status(200).json({ message: 'Blog deleted Successfully!' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to delete blog' });
-  }
-});
-
-// DELETE route to remove a blog by ID
-// Use this method if image is stored in cloudinary
 // router.delete('/:id', async (req, res) => {
 //   try {
 //     const { id } = req.params;
@@ -347,11 +315,20 @@ router.delete('/:id', async (req, res) => {
 //     if (!blog) {
 //       return res.status(404).json({ error: 'Blog not found' });
 //     }
-//     if (blog.blog_image?.public_id) {
+
+//     if (blog.blog_image?.path) {
+//       const absolutePath = path.resolve(
+//         process.cwd(),
+//         'public',
+//         'uploads',
+//         blog.blog_image.path
+//       );
 //       try {
-//         await cloudinary.deleteFromCloudinary(blog.blog_image.public_id)
+//         await fs.unlink(absolutePath);
 //       } catch (error) {
-//         return res.status(500).json({ error: 'Failed to delete blog' });
+//         if (error.code !== 'ENOENT') {
+//           throw error
+//         }
 //       }
 //     }
 //     await BlogPosting.findByIdAndDelete(id);
@@ -361,52 +338,52 @@ router.delete('/:id', async (req, res) => {
 //   }
 // });
 
-// DELETE route to remove all blogs
-// Use this method if images are stored in public folder
-router.delete('/', async (req, res) => {
+// DELETE route to remove a blog by ID
+// Use this method if image is stored in cloudinary
+router.delete('/:id', async (req, res) => {
   try {
-    const blogs = await BlogPosting.find().select('blog_image').lean();
-
-    await Promise.all(
-      blogs.map(async(blog)=>{
-        const absolutePath = path.resolve(
-          process.cwd(),
-          'public',
-          'uploads',
-          blog.blog_image.path
-        );
-        try {
-          await fs.unlink(absolutePath);
-        } catch (error) {
-          if (error.code !== 'ENOENT') {
-            throw error
-          }
-        }
-      })
-    );
-
-    await BlogPosting.deleteMany();
-    res.status(200).json({ message: 'All Blogs deleted Successfully!' });
+    const { id } = req.params;
+    const blog = await BlogPosting.findById(id).lean();
+    if (!blog) {
+      return res.status(404).json({ error: 'Blog not found' });
+    }
+    if (blog.blog_image?.public_id) {
+      try {
+        await cloudinary.deleteFromCloudinary(blog.blog_image.public_id)
+      } catch (error) {
+        return res.status(500).json({ error: 'Failed to delete blog' });
+      }
+    }
+    await BlogPosting.findByIdAndDelete(id);
+    res.status(200).json({ message: 'Blog deleted Successfully!' });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to delete All Blogs' });
+    res.status(500).json({ error: 'Failed to delete blog' });
   }
 });
 
 // DELETE route to remove all blogs
-// Use this method if images are stored in cloudinary
+// Use this method if images are stored in public folder
 // router.delete('/', async (req, res) => {
 //   try {
-//     const blog = await BlogPosting.find().select('blog_image').lean();
-//     const allPublicIds = [];
-//     blog.forEach(curBlog => {
-//       if (curBlog.blog_image?.public_id) {
-//         allPublicIds.push(curBlog.blog_image.public_id)
-//       }
-//     })
+//     const blogs = await BlogPosting.find().select('blog_image').lean();
 
 //     await Promise.all(
-//       allPublicIds.map(pid => cloudinary.deleteFromCloudinary(pid))
-//     )
+//       blogs.map(async(blog)=>{
+//         const absolutePath = path.resolve(
+//           process.cwd(),
+//           'public',
+//           'uploads',
+//           blog.blog_image.path
+//         );
+//         try {
+//           await fs.unlink(absolutePath);
+//         } catch (error) {
+//           if (error.code !== 'ENOENT') {
+//             throw error
+//           }
+//         }
+//       })
+//     );
 
 //     await BlogPosting.deleteMany();
 //     res.status(200).json({ message: 'All Blogs deleted Successfully!' });
@@ -414,6 +391,29 @@ router.delete('/', async (req, res) => {
 //     res.status(500).json({ error: 'Failed to delete All Blogs' });
 //   }
 // });
+
+// DELETE route to remove all blogs
+// Use this method if images are stored in cloudinary
+router.delete('/', async (req, res) => {
+  try {
+    const blog = await BlogPosting.find().select('blog_image').lean();
+    const allPublicIds = [];
+    blog.forEach(curBlog => {
+      if (curBlog.blog_image?.public_id) {
+        allPublicIds.push(curBlog.blog_image.public_id)
+      }
+    })
+
+    await Promise.all(
+      allPublicIds.map(pid => cloudinary.deleteFromCloudinary(pid))
+    )
+
+    await BlogPosting.deleteMany();
+    res.status(200).json({ message: 'All Blogs deleted Successfully!' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete All Blogs' });
+  }
+});
 
 //POST route to post comment on the blog
 router.post('/:id/comments', async (req, res) => {
