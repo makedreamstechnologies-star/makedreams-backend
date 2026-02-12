@@ -26,12 +26,7 @@ const app = express();
 const CLIENT_API_KEY = process.env.CLIENT_API_KEY;
 const PORT = process.env.PORT;
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "https://flourishing-cucurucho-1afbe7.netlify.app",
-  "https://makedreams-technologies.vercel.app"
-];
+const allowedOrigins = [process.env.ALLOWED_LINK];
 
 app.set('trust proxy', 1);
 
