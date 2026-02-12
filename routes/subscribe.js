@@ -27,6 +27,7 @@ router.post('/', async (req, res) => {
 
   const contact = new brevo.CreateContact();
   contact.email = sub_email;
+  contact.listIds = [Number(process.env.BREVO_LIST_ID)];
 
   try {
     await contactAPI.createContact(contact);
@@ -45,7 +46,7 @@ router.post('/', async (req, res) => {
           return res.status(400).json({ error: 'You are already subscribed.', error });
         }
       } catch (innerError) {
-        console.error(error);
+        console.error(innerError);
         return res.status(400).json({ error: 'Failed to re-subscribe.' })
       }
     }
@@ -68,11 +69,11 @@ router.post('/sentSubscribe', async (req, res) => {
     email: process.env.SENDER_EMAIL,
   };
   sendSmtpEmail.to = [{ email: sub_email, name: "Subscriber" }];
-  sendSmtpEmail.subject = "Welcome to MakeDreams!";
+  sendSmtpEmail.subject = "Welcome to MakeDreams Technologies Newsletter!";
   sendSmtpEmail.htmlContent = `
     <html>
       <body>
-        <h1>Hello!</h1>
+        <h1>Hi!</h1>
         <p>Thank You for subscribing to our newsletter</p>
       </body>
     </html>
