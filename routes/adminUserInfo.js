@@ -3,7 +3,6 @@ const router = express.Router();
 const AdminUserInfo = require('../models/AdminUserInfo');
 const ForgetPasswordAttempts = require('../models/ForgetPasswordAttempts');
 const bcrypt = require('bcrypt');
-// const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const verifyCaptcha = require('../utils/verifyCaptcha');
 const brevo = require('@getbrevo/brevo');
@@ -38,7 +37,6 @@ router.post('/register', async (req, res) => {
     const user = new AdminUserInfo(newData);
     await user.save();
     res.status(201).json({ message: 'User Registered' });
-    // res.status(201).json({ message: 'User Registered', token: await user.generateToken(), userId: user._id.toString() });
   } catch (error) {
     console.error('Upload error:', error);
     res.status(500).json({ error: 'Failed to submit form' });
@@ -48,27 +46,6 @@ router.post('/register', async (req, res) => {
 // POST route to handle login form submission
 router.post('/login', async (req, res) => {
   try {
-    // Using token authentication
-    // const { email, password } = req.body;
-    // const admin = await AdminUserInfo.findOne({ email });
-    // if (!admin) {
-    //   return res.status(400).json({ message: 'Invalid Credentials' })
-    // }
-    // const comparePass = await bcrypt.compare(password, admin.password);
-    // if (!comparePass) {
-    //   return res.status(400).json({ message: 'Invalid Credentials' })
-    // }
-    // const token = jwt.sign({adminId: admin._id, email: admin.email}, process.env.JWT_SECRET_KEY, {
-    //   expiresIn: '1d',
-    // })
-    // res.cookie('token', token, {
-    //   httpOnly: true,
-    //   secure: true,
-    //   sameSite: 'Lax',
-    //   signed: true,
-    //   maxAge: 1*24*60*60*1000
-    // })
-    // res.status(200).json({ message: 'Login Successfull', token, adminId: admin._id.toString(), adminDetails: admin });
     // Using session authentication
     const { email, password, spam_detect, captcha_token } = req.body;
 
@@ -132,15 +109,6 @@ router.get('/adminUser', async (req, res) => {
 // POST route to logout user
 router.post('/logout', async (req, res) => {
   try {
-    // Using token authentication
-    // res.cookie('token', '', {
-    //   httpOnly: true,
-    //   secure: true,
-    //   sameSite: 'Lax',
-    //   signed: true,
-    //   expires: new Date(0)
-    // });
-    // res.status(200).json({ message: 'Logged out Successfully' });
     // Using session authentication
     req.session.destroy((err)=>{
       if (err) {
@@ -201,9 +169,6 @@ router.post('/forgot-password', async (req, res) => {
       await attempt.save();
     }
 
-    // Using token authentication
-    // const token = jwt.sign({userId: user._id, email: user.email}, process.env.JWT_SECRET_KEY, { expiresIn: '15m'});
-    // const resetLink = `${process.env.CLIENT_API_KEY}:5173/admin/reset-password/${user._id}/${token}`;
     // Using session authentication
     const resetToken = crypto.randomBytes(32).toString('hex');
     user.resetPasswordToken = resetToken;
@@ -237,25 +202,6 @@ router.post('/forgot-password', async (req, res) => {
 // PATCH route to update the password
 router.patch('/reset-password/:token', async (req, res) => {
   try {
-    // Using token authentication
-    // const { id, token } = req.params;
-    // const { password } = req.body;
-
-    // const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
-
-    // if (decoded.userId !== id) {
-    //   return res.status(401).json({ message: 'Invalid token' })
-    // }
-
-    // const encryptedPassword = await bcrypt.hash(password, 10);
-
-    // const updatedUser = await AdminUserInfo.findByIdAndUpdate(id, { password: encryptedPassword }, { new: true }).select('-password');
-
-    // if (!updatedUser) {
-    //   return res.status(404).json({ message: 'User not found' })
-    // }
-
-    // res.status(200).json({ message: `User's password updated successfully` });
     // Using session authentication
     const { token } = req.params;
     const { password } = req.body;
