@@ -72,9 +72,28 @@ router.post('/sentSubscribe', async (req, res) => {
   sendSmtpEmail.subject = "Welcome to MakeDreams Technologies Newsletter!";
   sendSmtpEmail.htmlContent = `
     <html>
-      <body>
-        <h1>Hi!</h1>
-        <p>Thank You for subscribing to our newsletter</p>
+      <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+        <h2>Welcome to MakeDreams Technologies</h2>
+
+        <p>Thank you for subscribing to our newsletter! We're excited to have you as part of our growing community.</p>
+
+        <p>You'll now receive updates on:</p>
+        <ul>
+          <li>Exclusive company news and announcements</li>
+          <li>New product launches and feature updates</li>
+          <li>Industry trends and expert tips</li>
+        </ul>
+
+        <p>At MakeDreams Technologies, we are committed to building innovative solutions that empower businesses to grow smarter and faster.</p>
+
+        <p>If you ever have questions or want to collaborate, feel free to reach out to us.</p>
+
+        <p>Stay tuned for exciting updates!</p>
+
+        <br/>
+
+        <p>Best Regards,<br/>
+        <strong>MakeDreams Technologies Team</strong></p>
       </body>
     </html>
   `;
